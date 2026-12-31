@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import * as faceapi from "face-api.js";
 
-const MODEL_URL =
-  "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+const MODEL_URL = `${import.meta.env.BASE_URL}models`;
 
 const SMILE_THRESHOLD = 0.45;
 const DETECTION_INTERVAL_MS = 300;
@@ -35,7 +34,8 @@ export interface FaceDetectionState {
 
 export function useFaceDetection(
   videoRef: React.RefObject<HTMLVideoElement | null>,
-  onSmileStart?: () => void
+  onSmileStart?: () => void,
+  enabled = true
 ): FaceDetectionState {
   const [state, setState] = useState<Omit<FaceDetectionState, "getSmileData">>({
     status: "idle",
@@ -77,6 +77,11 @@ export function useFaceDetection(
     let lastSmiling = false;
 
     async function init() {
+      if (!enabled) {
+        setState((p) => ({ ...p, status: "ready" }));
+        return;
+      }
+
       setState((p) => ({ ...p, status: "loading" }));
 
       // ── 1. Load models ────────────────────────────────────────────
@@ -299,7 +304,7 @@ export function useFaceDetection(
         webcamEl.remove();
       }
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { ...state, getSmileData };
 }

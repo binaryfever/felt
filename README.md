@@ -1,12 +1,28 @@
+# Felt
 
-  # Felt
-  ## Figma Makeathon 2025 Project
+Standalone Vite + React app. Smile detection runs in the browser. Webcam frames and smile data stay on the device.
 
-  This is a code bundle for Create app screens flow. The original project is available at https://www.figma.com/design/MSjJyFhyyf5qsxb8hAoCaT/Create-app-screens-flow.
+## Run
 
-  ## Running the code
+```
+npm i
+npm run dev
+```
 
-  Run `npm i` to install the dependencies.
+Camera access needs a secure context, so use localhost or HTTPS.
 
-  Run `npm run dev` to start the development server.
-  
+## Build
+
+```
+npm run build
+```
+
+`dist/` is a static site. Serve that folder from any static host.
+
+## Check
+
+```
+npm run check
+```
+
+This rebuilds `dist/`, serves it, and fails if the build still points at Figma Make, the old Supabase host, or a smiles API.

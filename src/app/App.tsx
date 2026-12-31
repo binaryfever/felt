@@ -1,16 +1,53 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import svgPaths from "../imports/svg-tndr1lml7l";
-import creatorSvg from "../imports/svg-mccz5kd1wz";
 import { useFaceDetection } from "./hooks/useFaceDetection";
-import type { SmileData } from "./hooks/useFaceDetection";
-import { saveSmileSession, fetchSmileStats } from "./api/smiles";
-import type { AggregateStats } from "./api/smiles";
+import type { SmileData, SmileEvent } from "./hooks/useFaceDetection";
 
-// Stable session ID for this browser tab
-const SESSION_ID = crypto.randomUUID();
 const VIDEO_ID = "3042473-hd_1920_1080_30fps";
+const VIDEO_URL = `${import.meta.env.BASE_URL}demo.mp4`;
 
 type Screen = "login" | "video" | "summary" | "closure" | "creator";
+type CameraAccess = "prompt" | "granted" | "denied" | "unavailable";
+
+interface SmileSession {
+  smileCount: number;
+  totalSmileDurationMs: number;
+  smileEvents: SmileEvent[];
+  frames: string[];
+}
+
+interface AggregateStats {
+  totalSessions: number;
+  totalSmileCount: number;
+  totalSmileDurationMs: number;
+  avgSmileCount: number;
+  avgSmileDurationMs: number;
+}
+
+function sessionStats(session: SmileSession | null): AggregateStats | null {
+  if (!session) return null;
+  return {
+    totalSessions: 1,
+    totalSmileCount: session.smileCount,
+    totalSmileDurationMs: session.totalSmileDurationMs,
+    avgSmileCount: session.smileCount,
+    avgSmileDurationMs: session.totalSmileDurationMs,
+  };
+}
+
+function cameraFailure(err: unknown): CameraAccess {
+  const name = err instanceof DOMException ? err.name : "";
+  if (
+    name === "NotFoundError" ||
+    name === "DevicesNotFoundError" ||
+    name === "OverconstrainedError" ||
+    name === "NotReadableError" ||
+    name === "TrackStartError"
+  ) {
+    return "unavailable";
+  }
+  return "denied";
+}
 
 // ─── Shared: Felt Logo Button ─────────────────────────────────────────
 function FeltLogo({ onClick, size = 24 }: { onClick?: () => void; size?: number }) {
@@ -119,18 +156,33 @@ function MenuOverlay({ onNavigate, onClose }: { onNavigate: (screen: Screen) => 
 }
 
 // ─── Camera Access Modal ─────────────────────────────────────────────
-function CameraModal({ onAllow, onDismiss }: { onAllow: () => void; onDismiss: () => void }) {
-  const [status, setStatus] = useState<"idle" | "requesting" | "denied">("idle");
+function CameraModal({
+  onAllow,
+  onDenied,
+  onUnavailable,
+  onDismiss,
+}: {
+  onAllow: () => void;
+  onDenied: () => void;
+  onUnavailable: () => void;
+  onDismiss: () => void;
+}) {
+  const [status, setStatus] = useState<"idle" | "requesting">("idle");
 
   const handleAllow = async () => {
     setStatus("requesting");
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      onUnavailable();
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       // Stop tracks immediately — we just needed the permission grant
       stream.getTracks().forEach((t) => t.stop());
       onAllow();
-    } catch {
-      setStatus("denied");
+    } catch (err) {
+      if (cameraFailure(err) === "unavailable") onUnavailable();
+      else onDenied();
     }
   };
 
@@ -175,15 +227,6 @@ function CameraModal({ onAllow, onDismiss }: { onAllow: () => void; onDismiss: (
             ))}
           </div>
 
-          {status === "denied" && (
-            <p
-              className="text-[12px] text-center mb-4"
-              style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, color: "rgba(232,168,124,0.7)" }}
-            >
-              Camera access was denied. Please allow it in your browser settings and try again.
-            </p>
-          )}
-
           <p
             className="text-[12px] text-center mb-6"
             style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, color: "rgba(242,237,230,0.35)" }}
@@ -212,6 +255,82 @@ function CameraModal({ onAllow, onDismiss }: { onAllow: () => void; onDismiss: (
               </g>
             </svg>
             not now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CameraFallback({
+  cameraAccess,
+  onWatch,
+}: {
+  cameraAccess: CameraAccess;
+  onWatch: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+      <div
+        className="relative rounded-[16px] overflow-hidden w-full"
+        style={{
+          maxWidth: 384,
+          background: "#141414",
+          border: "1px solid rgba(255,255,255,0.06)",
+        }}
+      >
+        <div className="px-8 pt-8 pb-8 flex flex-col items-center">
+          <div className="mb-5 mt-1">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <g opacity="0.6">
+                <path d={svgPaths.p36e1b380} stroke="#F2EDE6" strokeWidth="1.2" />
+                <path d={svgPaths.p8110600} stroke="#F2EDE6" strokeLinejoin="round" strokeWidth="1.2" />
+                <path d={svgPaths.p37f569f0} stroke="#F2EDE6" strokeWidth="1.2" />
+              </g>
+            </svg>
+          </div>
+
+          <h3
+            className="text-[#f2ede6] text-[18px] text-center mb-6"
+            style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, lineHeight: "28px" }}
+          >
+            Felt reads your face
+          </h3>
+
+          <div className="flex flex-col gap-1.5 mb-6 w-full items-center">
+            {["One video at a time.", "Your face is the only signal.", "No likes. No counts. Just moments."].map((t) => (
+              <p
+                key={t}
+                className="text-[14px] text-center"
+                style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, color: "rgba(242,237,230,0.52)" }}
+              >
+                {t}
+              </p>
+            ))}
+          </div>
+
+          {cameraAccess === "denied" && (
+            <p
+              className="text-[12px] text-center mb-4"
+              style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, color: "rgba(232,168,124,0.7)" }}
+            >
+              Camera access was denied. Please allow it in your browser settings and try again.
+            </p>
+          )}
+
+          <p
+            className="text-[12px] text-center mb-6"
+            style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, color: "rgba(242,237,230,0.35)" }}
+          >
+            Nothing is recorded or stored.
+          </p>
+
+          <button
+            onClick={onWatch}
+            className="w-full h-[48px] rounded-[12px] text-[#0a0a0a] text-[14px] transition-opacity hover:opacity-90 active:opacity-80"
+            style={{ background: "linear-gradient(180deg, #f0bb92 0%, #d4905e 100%)", boxShadow: "inset 0 1px 1px rgba(255,255,255,0.25), 0 0 12px rgba(232,168,124,0.3)", fontFamily: "'DM Sans', sans-serif", fontWeight: 500 }}
+          >
+            Watch Now
           </button>
         </div>
       </div>
@@ -438,9 +557,7 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
 }
 
 // ─── Video Player Screen ─────────────────────────────────────────────
-const VIDEO_URL = "https://vuvqwsmbxpuajhnmroyk.supabase.co/storage/v1/object/public/figmamakeathon/3042473-hd_1920_1080_30fps.mp4";
-
-function VideoScreen({ onEnd, onSkip, onLogoClick }: { onEnd: (data: SmileData, frames: string[]) => void; onSkip: (data: SmileData, frames: string[]) => void; onLogoClick: () => void }) {
+function VideoScreen({ detectSmiles, onEnd, onSkip, onLogoClick }: { detectSmiles: boolean; onEnd: (data: SmileData, frames: string[]) => void; onSkip: (data: SmileData, frames: string[]) => void; onLogoClick: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const endedRef = useRef(false);
   const [elapsed, setElapsed] = useState(0);
@@ -473,7 +590,7 @@ function VideoScreen({ onEnd, onSkip, onLogoClick }: { onEnd: (data: SmileData, 
   }, []);
 
   // ── Face detection ────────────────────────────────────────────────
-  const { status: faceStatus, isSmiling, smileConfidence, smileEvents, getSmileData } = useFaceDetection(videoRef, captureFrame);
+  const { status: faceStatus, isSmiling, smileConfidence, smileEvents, getSmileData } = useFaceDetection(videoRef, captureFrame, detectSmiles);
 
   // Flash "you smiled" for 1.5s on each new smile event
   const [smileFlash, setSmileFlash] = useState(false);
@@ -491,9 +608,6 @@ function VideoScreen({ onEnd, onSkip, onLogoClick }: { onEnd: (data: SmileData, 
   const finishSession = (navigate: (data: SmileData, frames: string[]) => void) => {
     const data = getSmileData();
     navigate(data, [...smileFramesRef.current]);
-    saveSmileSession(SESSION_ID, VIDEO_ID, data).then((agg) => {
-      if (agg) console.log("[smiles] Saved. Aggregate:", agg);
-    });
   };
 
   // ── Play / Pause ──────────────────────────────────────────────────
@@ -584,7 +698,7 @@ function VideoScreen({ onEnd, onSkip, onLogoClick }: { onEnd: (data: SmileData, 
   const progress = duration > 0 ? (elapsed / duration) * 100 : 0;
   const dotColor = isSmiling ? "#f2ede6" : "#e8a87c";
   const dotShadow = isSmiling ? "0 0 8px 3px rgba(242,237,230,0.5)" : "none";
-  const statusLabel = faceStatus === "loading" ? "loading…" : faceStatus === "error" ? "detection off" : isSmiling ? "you're smiling" : "reading your face";
+  const statusLabel = !detectSmiles ? "detection off" : faceStatus === "loading" ? "loading…" : faceStatus === "error" ? "detection off" : isSmiling ? "you're smiling" : "reading your face";
 
   return (
     <div className="fixed inset-0 overflow-hidden" style={{ background: "#0a0a0a" }}>
@@ -654,7 +768,7 @@ function VideoScreen({ onEnd, onSkip, onLogoClick }: { onEnd: (data: SmileData, 
               style={{ width: 7, height: 7, background: dotColor, boxShadow: dotShadow, animation: isSmiling ? "ping-soft 1s ease-in-out infinite" : "none" }}
             />
           </div>
-          {faceStatus === "ready" && (
+          {detectSmiles && faceStatus === "ready" && (
             <div
               className="px-3 py-1.5 rounded-full"
               style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.06)", width: 96 }}
@@ -1058,18 +1172,9 @@ function FeltTimeline() {
   );
 }
 
-function CreatorViewScreen({ onLogoClick }: { onLogoClick: () => void }) {
-  const [aggStats, setAggStats] = useState<AggregateStats | null>(null);
-  const [loadingStats, setLoadingStats] = useState(true);
+function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; session: SmileSession | null }) {
+  const aggStats = sessionStats(session);
   const video = CREATOR_VIDEOS[0];
-
-  useEffect(() => {
-    setLoadingStats(true);
-    fetchSmileStats(VIDEO_ID).then((s) => {
-      setAggStats(s);
-      setLoadingStats(false);
-    });
-  }, []);
 
   return (
     <div className="fixed inset-0 flex flex-col" style={{ background: "#0a0a0a" }}>
@@ -1210,10 +1315,7 @@ function CreatorViewScreen({ onLogoClick }: { onLogoClick: () => void }) {
             <div className="h-px w-full mb-8" style={{ background: "rgba(255,255,255,0.06)" }} />
 
             {/* Analytics */}
-            {loadingStats ? (
-              <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "rgba(242,237,230,0.22)" }}>loading…</p>
-            ) : (
-              <>
+            <>
                 {/* Two-column analytics grid on lg+ */}
                 <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-x-10 gap-y-10">
 
@@ -1313,8 +1415,7 @@ function CreatorViewScreen({ onLogoClick }: { onLogoClick: () => void }) {
                   </div>
 
                 </div>
-              </>
-            )}
+            </>
 
           </div>
         </div>
@@ -1327,38 +1428,59 @@ function CreatorViewScreen({ onLogoClick }: { onLogoClick: () => void }) {
 // ─── App ────────────────────────────────────────────────────────────
 export default function App() {
   const [screen, setScreen] = useState<Screen>("login");
-  const [showCameraModal, setShowCameraModal] = useState(false);
+  const [cameraAccess, setCameraAccess] = useState<CameraAccess>("prompt");
+  const [cameraFallback, setCameraFallback] = useState(false);
+  const [watchRequested, setWatchRequested] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
-  const [lastSmileData, setLastSmileData] = useState<SmileData | null>(null);
-  const [lastSmileFrames, setLastSmileFrames] = useState<string[]>([]);
+  const [session, setSession] = useState<SmileSession | null>(null);
 
   const openMenu = () => setShowMenu(true);
   const closeMenu = () => setShowMenu(false);
 
+  const enterVideo = () => {
+    setWatchRequested(false);
+    setCameraFallback(false);
+    setScreen("video");
+  };
+
+  const requestWatch = () => {
+    if (cameraAccess === "granted") {
+      enterVideo();
+      return;
+    }
+    setWatchRequested(true);
+    setCameraFallback(cameraAccess === "denied" || cameraAccess === "unavailable");
+  };
+
   const handleNavigate = (s: Screen) => {
     setShowMenu(false);
+    if (s === "video") {
+      requestWatch();
+      return;
+    }
     setScreen(s);
   };
 
-  const handleVideoEnd = (data: SmileData, frames: string[]) => {
-    setLastSmileData(data);
-    setLastSmileFrames(frames);
+  const finishSession = (data: SmileData, frames: string[]) => {
+    setSession({
+      smileCount: data.smileCount,
+      totalSmileDurationMs: data.totalSmileDurationMs,
+      smileEvents: data.smileEvents,
+      frames,
+    });
     setScreen("summary");
   };
 
-  const handleVideoSkip = (data: SmileData, frames: string[]) => {
-    setLastSmileData(data);
-    setLastSmileFrames(frames);
-    setScreen("summary");
-  };
+  const showCameraModal = watchRequested && cameraAccess === "prompt" && !cameraFallback;
+  const showCameraFallback = watchRequested && cameraFallback;
 
   return (
     <div className="relative">
       {screen === "login" && (
-        <LoginScreen onLogin={() => setShowCameraModal(true)} />
+        <LoginScreen onLogin={requestWatch} />
       )}
       {screen === "video" && (
-        <VideoScreen onEnd={handleVideoEnd} onSkip={handleVideoSkip} onLogoClick={openMenu} />
+        <VideoScreen detectSmiles={cameraAccess === "granted"} onEnd={finishSession} onSkip={finishSession} onLogoClick={openMenu} />
       )}
       {screen === "summary" && (
         <SummaryScreen
@@ -1366,15 +1488,15 @@ export default function App() {
           onNext={() => setScreen("video")}
           onDone={() => setScreen("closure")}
           onLogoClick={openMenu}
-          smileData={lastSmileData}
-          smileFrames={lastSmileFrames}
+          smileData={session}
+          smileFrames={session?.frames ?? []}
         />
       )}
       {screen === "closure" && (
         <ClosureScreen onStartOver={() => setScreen("login")} onLogoClick={openMenu} />
       )}
       {screen === "creator" && (
-        <CreatorViewScreen onLogoClick={openMenu} />
+        <CreatorViewScreen onLogoClick={openMenu} session={session} />
       )}
 
       {showMenu && (
@@ -1384,14 +1506,25 @@ export default function App() {
       {showCameraModal && (
         <CameraModal
           onAllow={() => {
-            setShowCameraModal(false);
-            setScreen("video");
+            setCameraAccess("granted");
+            enterVideo();
+          }}
+          onDenied={() => {
+            setCameraAccess("denied");
+            setCameraFallback(true);
+          }}
+          onUnavailable={() => {
+            setCameraAccess("unavailable");
+            setCameraFallback(true);
           }}
           onDismiss={() => {
-            setShowCameraModal(false);
-            setScreen("video");
+            setCameraFallback(true);
           }}
         />
+      )}
+
+      {showCameraFallback && (
+        <CameraFallback cameraAccess={cameraAccess} onWatch={enterVideo} />
       )}
     </div>
   );
