@@ -6,7 +6,7 @@ import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
-const dist = join(root, "dist");
+const dist = join(root, ".cloudflare/output/v1/workers/default/assets");
 const forbidden = ["figma.site", "make-server", "vuvqwsmbxpuajhnmroyk"];
 const required = [
   "index.html",
@@ -42,11 +42,11 @@ const build = spawnSync("npm", ["run", "build"], { cwd: root, stdio: "inherit" }
 if (build.status !== 0) fail("npm run build failed");
 
 for (const file of required) {
-  if (!existsSync(join(dist, file))) fail(`missing dist/${file}`);
+  if (!existsSync(join(dist, file))) fail(`missing ${relative(root, join(dist, file))}`);
 }
 
 const html = readFileSync(join(dist, "index.html"), "utf8");
-if (!html.includes("<title>Felt</title>")) fail("dist/index.html title is not Felt");
+if (!html.includes("<title>Felt</title>")) fail("built index.html title is not Felt");
 
 const textFiles = walk(dist).filter((path) => /\.(html|js|css|json|txt|map)$/.test(path));
 const blobs = textFiles.map((path) => ({ path, text: readFileSync(path, "utf8") }));
@@ -96,4 +96,4 @@ try {
   await new Promise((resolve) => server.close(resolve));
 }
 
-console.log("check-static: dist is a standalone Felt build");
+console.log("check-static: Cloudflare assets output is a standalone Felt build");
