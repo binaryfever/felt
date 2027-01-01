@@ -1,0 +1,977 @@
+.felt-root {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-ground);
+  font-variant-numeric: tabular-nums;
+}
+
+.felt-logo {
+  display: block;
+  width: auto;
+}
+
+.felt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius-button);
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.felt-btn:disabled {
+  cursor: default;
+  background: var(--color-surface-2);
+  color: var(--color-ink-3);
+}
+
+.felt-btn-lg {
+  min-height: 52px;
+  padding: var(--space-16) var(--space-32);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.felt-btn-sm {
+  min-height: 40px;
+  padding: var(--space-10) var(--space-20);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.felt-btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.felt-btn-primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.felt-btn-secondary {
+  background: var(--color-accent-tint);
+  color: var(--color-accent-text);
+}
+
+.felt-btn-text {
+  background: transparent;
+  color: var(--color-ink-2);
+  min-height: 44px;
+}
+
+.felt-btn-text.felt-btn-lg {
+  padding: var(--space-16) var(--space-12);
+}
+
+.felt-btn-text.felt-btn-sm {
+  padding: var(--space-10) var(--space-8);
+}
+
+.felt-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  color: var(--color-ink);
+}
+
+.felt-icon-btn-on-video {
+  color: var(--overlay-text-on-video);
+}
+
+.felt-avatar {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+}
+
+.felt-avatar-on-video {
+  box-shadow: 0 0 0 1px var(--overlay-avatar-ring);
+}
+
+.felt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-ground);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.felt-header-desktop {
+  height: 64px;
+  padding: 0 var(--space-32);
+}
+
+.felt-header-mobile {
+  height: 56px;
+  padding: 0 var(--space-8) 0 var(--space-16);
+}
+
+.felt-header-on-video {
+  background: transparent;
+  border-bottom: 0;
+}
+
+.felt-header-brand,
+.felt-header-nav,
+.felt-header-account {
+  display: flex;
+  align-items: center;
+}
+
+.felt-header-brand {
+  gap: var(--space-12);
+}
+
+.felt-header-nav {
+  gap: 28px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+
+.felt-header-on-video .felt-header-nav {
+  color: var(--overlay-text-on-video);
+}
+
+.felt-header-studio-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--color-ink-3);
+}
+
+.felt-header-account {
+  gap: var(--space-8);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+
+.felt-menu {
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  min-height: 844px;
+  background: var(--color-ground);
+}
+
+.felt-menu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 var(--space-8) 0 var(--space-16);
+}
+
+.felt-menu-items {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+}
+
+.felt-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: 44px;
+  padding: var(--space-8) 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.025em;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.felt-menu-item-current {
+  color: var(--color-accent-text);
+}
+
+.felt-menu-marker {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.felt-duration {
+  display: inline-flex;
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-badge);
+  background: var(--overlay-badge);
+  color: var(--overlay-text-on-video);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 400;
+}
+
+.felt-progress {
+  display: flex;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+}
+
+.felt-progress-fill {
+  height: 2px;
+  background: var(--color-accent);
+}
+
+.felt-progress-track-light {
+  flex: 1;
+  background: var(--color-border);
+}
+
+.felt-progress-track-video {
+  flex: 1;
+  background: var(--overlay-progress-track);
+}
+
+.felt-camera-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.felt-dot {
+  width: 8px;
+  height: 8px;
+  margin: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink-3);
+}
+
+.felt-dot-smile {
+  background: var(--color-smile);
+  box-shadow: 0 0 0 4px var(--color-accent-tint);
+}
+
+.felt-dot-off {
+  background: var(--color-ink-3);
+}
+
+.felt-dot-loading {
+  background: var(--color-border);
+}
+
+.felt-smile-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--color-accent-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.felt-smile-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.felt-smile-stat strong {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 500;
+  color: var(--color-accent-text);
+}
+
+.felt-smile-stat span {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+
+.felt-watch-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-8) 14px var(--space-8) var(--space-10);
+  border-radius: var(--radius-full);
+  background: var(--overlay-pill);
+}
+
+.felt-watch-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--color-border);
+}
+
+.felt-fallback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 560px;
+  max-width: 100%;
+  padding: var(--space-10) var(--space-4) var(--space-10) var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--overlay-pill);
+}
+
+.felt-fallback-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.felt-fallback-copy strong {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.felt-fallback-copy span {
+  display: block;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--color-ink-2);
+}
+
+.felt-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+  width: 440px;
+  max-width: 100%;
+  padding: var(--space-16) var(--space-32) var(--space-24);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.felt-modal-back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.felt-modal h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.025em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.felt-modal-lead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-ink-2);
+  text-align: center;
+}
+
+.felt-modal-privacy {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+  width: 100%;
+  padding-top: var(--space-4);
+}
+
+.felt-modal-privacy p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.felt-modal-how {
+  color: var(--color-accent-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.felt-modal-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding-top: var(--space-8);
+}
+
+.felt-modal-actions .felt-btn {
+  width: 100%;
+}
+
+.felt-moment {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 480px;
+  max-width: 100%;
+  padding: var(--space-12) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.felt-moment img,
+.felt-video-row img,
+.felt-studio-thumb img,
+.felt-video-stack img {
+  display: block;
+  object-fit: cover;
+  border-radius: var(--radius-tile);
+}
+
+.felt-moment img {
+  width: 96px;
+  height: 54px;
+}
+
+.felt-moment-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.felt-moment-time {
+  color: var(--color-accent-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.felt-moment-label {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.felt-moment-duration {
+  color: var(--color-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.felt-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 200px;
+}
+
+.felt-stat-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.felt-stat-headline .felt-stat-value {
+  font-size: 48px;
+  line-height: 52px;
+  color: var(--color-accent-text);
+}
+
+.felt-stat-default .felt-stat-value {
+  font-size: 30px;
+  line-height: 36px;
+  color: var(--color-ink);
+}
+
+.felt-stat-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.felt-stat-detail {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-ink-3);
+}
+
+.felt-studio-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-12) 0;
+}
+
+.felt-studio-desktop {
+  gap: var(--space-20);
+  width: 1000px;
+  max-width: 100%;
+}
+
+.felt-studio-mobile {
+  gap: var(--space-12);
+  width: 358px;
+  max-width: 100%;
+}
+
+.felt-studio-thumb {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.felt-studio-desktop .felt-studio-thumb,
+.felt-studio-desktop .felt-studio-thumb img {
+  width: 128px;
+  height: 72px;
+}
+
+.felt-studio-mobile .felt-studio-thumb,
+.felt-studio-mobile .felt-studio-thumb img {
+  width: 96px;
+  height: 54px;
+}
+
+.felt-studio-thumb .felt-duration {
+  position: absolute;
+}
+
+.felt-studio-desktop .felt-duration {
+  right: 6px;
+  bottom: 6px;
+}
+
+.felt-studio-mobile .felt-duration {
+  right: 5px;
+  bottom: 5px;
+}
+
+.felt-studio-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.felt-studio-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.felt-studio-date,
+.felt-studio-metrics {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+
+.felt-studio-metrics {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.felt-studio-metrics .felt-rate {
+  color: var(--color-accent-text);
+}
+
+.felt-studio-metric {
+  width: 104px;
+  text-align: right;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.felt-studio-metric.felt-rate {
+  color: var(--color-accent-text);
+}
+
+.felt-video-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  width: 320px;
+}
+
+.felt-video-stack-thumb {
+  position: relative;
+  width: 100%;
+  height: 180px;
+}
+
+.felt-video-stack-thumb img {
+  width: 100%;
+  height: 180px;
+}
+
+.felt-video-stack-thumb .felt-duration {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+}
+
+.felt-video-stack h3,
+.felt-video-row h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.felt-video-stack h3 {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.felt-video-meta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+
+.felt-video-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  width: 440px;
+  max-width: 100%;
+}
+
+.felt-video-row-thumb {
+  position: relative;
+  width: 128px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.felt-video-row-thumb img {
+  width: 128px;
+  height: 72px;
+}
+
+.felt-video-row-thumb .felt-duration {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+}
+
+.felt-video-row h3 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 500;
+}
+
+.felt-copy-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 520px;
+  max-width: 100%;
+}
+
+.felt-copy-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: 1;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-2);
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.felt-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-20) var(--space-12) var(--space-16);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-on-accent);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.felt-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 480px;
+  max-width: 100%;
+}
+
+.felt-field label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.felt-field input,
+.felt-field textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+  padding: var(--space-12) var(--space-16);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-ink);
+}
+
+.felt-field textarea {
+  height: 112px;
+  resize: vertical;
+}
+
+.felt-field .felt-hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-ink-3);
+}
+
+.felt-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  width: 640px;
+  max-width: 100%;
+  padding: var(--space-48) var(--space-32);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-2);
+  text-align: center;
+}
+
+.felt-drop-error {
+  border-color: var(--color-accent-text);
+}
+
+.felt-drop h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 500;
+}
+
+.felt-drop p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--color-ink-3);
+}
+
+.felt-drop .felt-limit {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.felt-upload-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 640px;
+  max-width: 100%;
+  padding: var(--space-16) 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.felt-upload-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.felt-upload-file .felt-studio-info strong {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.felt-upload-file .felt-studio-info span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-ink-3);
+}
+
+.felt-indeterminate {
+  position: relative;
+  height: 2px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.felt-indeterminate span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 160px;
+  height: 2px;
+  background: var(--color-accent);
+  animation: felt-loop 1.2s linear infinite;
+}
+
+@keyframes felt-loop {
+  from { transform: translateX(-160px); }
+  to { transform: translateX(640px); }
+}
+
+.felt-creator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.felt-creator strong {
+  display: block;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.felt-creator span {
+  display: block;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.felt-creator-light strong { color: var(--color-ink); }
+.felt-creator-light span { color: var(--color-ink-3); }
+.felt-creator-video strong { color: var(--color-on-accent); }
+.felt-creator-video span { color: var(--overlay-text-on-video); }
+
+.felt-annotation {
+  width: 280px;
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-chip);
+  background: var(--color-accent-tint);
+  color: var(--color-accent-text);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.felt-blob {
+  position: relative;
+}
+
+.felt-blob-cast,
+.felt-blob-photo {
+  position: absolute;
+  inset: 0;
+}
+
+.felt-blob-photo {
+  inset: 6% 4.5%;
+}
+
+.felt-preview {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-32);
+}
+
+.felt-preview h1,
+.felt-preview h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.felt-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.felt-preview th,
+.felt-preview td {
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  padding: var(--space-8);
+  vertical-align: top;
+}
+
+.felt-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-24);
+  margin: var(--space-32) 0;
+  align-items: start;
+}
+
+.felt-pair-stack {
+  grid-template-columns: 1fr;
+}
+
+.felt-header {
+  width: 100%;
+}
+
+.felt-header-nav span {
+  white-space: nowrap;
+}
+
+.felt-pair > div > img {
+  max-width: 100%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+
+.felt-logo {
+  border: 0;
+  background: transparent;
+}
+
+.felt-swatch {
+  width: 48px;
+  height: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chip);
+}
+
+@media (max-width: 800px) {
+  .felt-pair {
+    grid-template-columns: 1fr;
+  }
+}
