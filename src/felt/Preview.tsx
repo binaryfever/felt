@@ -114,7 +114,7 @@ export default function Preview() {
       </Pair>
 
       <Pair title="Moment Row" figma="moment-row.png">
-        <MomentRow src={DEMO_MOMENT_STILLS[0]} time="0:01" />
+        <MomentRow src={DEMO_MOMENT_STILLS[0]} time="0:04" label="They lock eyes" duration="4s" />
       </Pair>
 
       <Pair title="Video Card Row" figma="video-card-row.png">

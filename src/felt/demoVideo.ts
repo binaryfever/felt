@@ -13,7 +13,10 @@ export const DEMO_MOMENT_STILLS = [
 ] as const;
 
 export const DEMO_MOMENTS = [
-  { time: "0:01", label: "the opening shot", duration: "2s", src: DEMO_MOMENT_STILLS[0] },
-  { time: "0:02", label: "the turn", duration: "2s", src: DEMO_MOMENT_STILLS[1] },
-  { time: "0:04", label: "the ending", duration: "2s", src: DEMO_MOMENT_STILLS[2] },
+  { time: "0:04", label: "They lock eyes", duration: "4s", src: DEMO_MOMENT_STILLS[0] },
+  { time: "0:09", label: "Both crack up", duration: "2s", src: DEMO_MOMENT_STILLS[1] },
+  { time: "0:13", label: "Laughing by the sea", duration: "4s", src: DEMO_MOMENT_STILLS[2] },
 ] as const;
+
+export const DEMO_CREATOR_AVATAR = `${base}preview/avatar.png`;
+export const DEMO_NEXT_THUMB = `${base}preview/thumb.png`;

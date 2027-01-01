@@ -155,7 +155,7 @@ The mark is a calm, leaning blob (1.15:1, rotated -10°) with a smile carved out
 - The current set is 18 Unsplash photos (Unsplash License), p01–p18, in `work-r2/public/photos/`. The credits table is in `directions-r2/DIRECTIONS.md`, under "Photos". Many are by Vitaly Gariev, so add more photographers when the set grows.
 
 ## 6 · Open items (not solved by this handoff)
-1. **Demo video is the approved C2 clip.** Watch uses `public/demo.mp4` (silent, 5s). Summary and Studio moment thumbnails use the three stills in `public/demo/`.
+1. **Demo video is the approved C2 clip.** Watch uses `public/demo.mp4` (silent, 5s). Summary and Studio moment thumbnails use the three stills in `public/demo/`, with captions `They lock eyes`, `Both crack up`, and `Laughing by the sea`.
 2. **A few single words sit alone on their last line**, in Studio ("creator", "video.") and summary ("smile."). Fixing them means changing copy or line breaks.
 3. **The landing headline reads small against the big blobs** at 1440. Its size (clamp 32–48px) is unchanged from round 1. It probably wants to move up the scale, but that's a type and layout call to make with Fred.
 4. Blob photos are full pictures clipped to shapes, not cut-out people. Cut-outs would need background removal for each photo.

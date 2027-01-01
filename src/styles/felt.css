@@ -135,12 +135,28 @@
   gap: var(--space-12);
 }
 
+.felt-header-logo {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
 .felt-header-nav {
   gap: 28px;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
   color: var(--color-ink-2);
+}
+
+.felt-header-nav button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .felt-header-on-video .felt-header-nav {
@@ -457,7 +473,7 @@
 .felt-demo-still {
   display: block;
   object-fit: cover;
-  object-position: 44% 28%;
+  object-position: 50% 0%;
   border-radius: var(--radius-tile);
 }
 
@@ -474,7 +490,7 @@
   .felt-demo-video,
   .viewer-watch-video,
   .felt-watch-video {
-    object-position: 42% center;
+    object-position: 31.5% center;
   }
 }
 
