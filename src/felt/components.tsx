@@ -94,21 +94,36 @@ export function FeltHeader({
   tone = "light",
   page = "default",
   avatarSrc,
+  showUpload = true,
+  onLogoClick,
+  onYourVideos,
+  onViewAsViewer,
 }: {
   layout?: "desktop" | "mobile";
   space?: "viewer" | "studio";
   tone?: "light" | "on-video";
   page?: "default" | "upload";
   avatarSrc?: string;
+  showUpload?: boolean;
+  onLogoClick?: () => void;
+  onYourVideos?: () => void;
+  onViewAsViewer?: () => void;
 }) {
   const logoColor = tone === "on-video" ? "white" : "primary";
   const logoHeight = layout === "desktop" ? 56 : 48;
+  const logo = <FeltLogo color={logoColor} height={logoHeight} />;
   return (
     <header
       className={`felt-header felt-header-${layout}${tone === "on-video" ? " felt-header-on-video" : ""}`}
     >
       <div className="felt-header-brand">
-        <FeltLogo color={logoColor} height={logoHeight} />
+        {onLogoClick ? (
+          <button type="button" className="felt-header-logo-btn" onClick={onLogoClick} aria-label="Studio home">
+            {logo}
+          </button>
+        ) : (
+          logo
+        )}
         {space === "studio" && <span className="felt-header-studio-label">Studio</span>}
       </div>
       {layout === "mobile" && space === "viewer" ? (
@@ -124,17 +139,36 @@ export function FeltHeader({
             <>
               {layout === "desktop" && (
                 <>
-                  <span style={{ color: page === "default" ? "var(--color-ink)" : undefined, fontWeight: page === "default" ? 600 : 500 }}>
-                    Your videos
-                  </span>
-                  <span>View as viewer</span>
+                  {onYourVideos ? (
+                    <button
+                      type="button"
+                      className="felt-header-link"
+                      style={{ color: page === "default" ? "var(--color-ink)" : undefined, fontWeight: page === "default" ? 600 : 500 }}
+                      onClick={onYourVideos}
+                    >
+                      Your videos
+                    </button>
+                  ) : (
+                    <span style={{ color: page === "default" ? "var(--color-ink)" : undefined, fontWeight: page === "default" ? 600 : 500 }}>
+                      Your videos
+                    </span>
+                  )}
+                  {onViewAsViewer ? (
+                    <button type="button" className="felt-header-link" onClick={onViewAsViewer}>
+                      View as viewer
+                    </button>
+                  ) : (
+                    <span>View as viewer</span>
+                  )}
                 </>
               )}
-              <FeltButton
-                label="Upload"
-                size="small"
-                style={page === "upload" ? "secondary" : "primary"}
-              />
+              {showUpload && (
+                <FeltButton
+                  label="Upload"
+                  size="small"
+                  style={page === "upload" ? "secondary" : "primary"}
+                />
+              )}
               {avatarSrc && (
                 <span className="felt-header-account">
                   <FeltAvatar src={avatarSrc} size={32} />
@@ -361,39 +395,81 @@ export function StudioVideoRow({
   src,
   title = "Sunday Morning, Unedited",
   date = "Published Dec 29",
+  duration = "0:17",
+  sessions = "214",
+  feltRate = "71%",
+  avgSmiles = "2.4",
   layout = "desktop",
+  onOpen,
+  onCopy,
 }: {
   src: string;
   title?: string;
   date?: string;
+  duration?: string;
+  sessions?: string;
+  feltRate?: string;
+  avgSmiles?: string;
   layout?: "desktop" | "mobile";
+  onOpen?: () => void;
+  onCopy?: () => void;
 }) {
+  const sessionsLabel = sessions.includes("session") ? sessions : `${sessions} sessions`;
+  const rateLabel = feltRate.includes("felt") ? feltRate : `${feltRate} felt rate`;
   return (
-    <div className={`felt-studio-row felt-studio-${layout}`}>
+    <div
+      className={`felt-studio-row felt-studio-${layout}${onOpen ? " felt-studio-row-interactive" : ""}`}
+      onClick={onOpen}
+      onKeyDown={
+        onOpen
+          ? (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onOpen();
+              }
+            }
+          : undefined
+      }
+      role={onOpen ? "link" : undefined}
+      tabIndex={onOpen ? 0 : undefined}
+    >
       <div className="felt-studio-thumb">
         <img src={src} alt="" />
-        <DurationBadge duration="0:17" />
+        <DurationBadge duration={duration} />
       </div>
       <div className="felt-studio-info">
         <div className="felt-studio-title">{title}</div>
         <div className="felt-studio-date">{date}</div>
         {layout === "mobile" && (
           <div className="felt-studio-metrics">
-            <span>214 sessions</span>
+            <span>{sessionsLabel}</span>
             <span>·</span>
-            <span className="felt-rate">71% felt rate</span>
+            <span className="felt-rate">{rateLabel}</span>
           </div>
         )}
       </div>
       {layout === "desktop" && (
         <>
-          <div className="felt-studio-metric">214</div>
-          <div className="felt-studio-metric felt-rate">71%</div>
-          <div className="felt-studio-metric">2.4</div>
-          <FeltIconButton icon="link" label={`Copy link for ${title}`} />
+          <div className="felt-studio-metric">{sessions}</div>
+          <div className="felt-studio-metric felt-rate">{feltRate}</div>
+          <div className="felt-studio-metric">{avgSmiles}</div>
+          <span
+            className="felt-copy-tip"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            <FeltIconButton
+              icon="link"
+              label={`Copy link for ${title}`}
+              onClick={onCopy}
+            />
+            <span className="felt-copy-tip-label">Copy link</span>
+          </span>
         </>
       )}
-      <ChevronRight size={20} strokeWidth={2} />
+      <span className="felt-studio-open" aria-hidden>
+        <ChevronRight size={20} strokeWidth={2} />
+      </span>
     </div>
   );
 }
@@ -435,17 +511,26 @@ export function VideoCard({
   );
 }
 
-export function CopyShareLink({ copied = false }: { copied?: boolean }) {
+export function CopyShareLink({
+  copied = false,
+  url = "felt.app/watch/sunday-morning",
+  onCopy,
+}: {
+  copied?: boolean;
+  url?: string;
+  onCopy?: () => void;
+}) {
   return (
     <div className="felt-copy-link">
       <div className="felt-copy-field">
         <Link size={16} strokeWidth={2} />
-        felt.app/watch/sunday-morning
+        <span>{url}</span>
       </div>
       <FeltButton
         label={copied ? "Link copied" : "Copy share link"}
         size="small"
         style={copied ? "secondary" : "primary"}
+        onClick={onCopy}
       />
     </div>
   );

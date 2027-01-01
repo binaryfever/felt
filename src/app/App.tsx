@@ -86,7 +86,6 @@ function FeltLogo({ onClick, size = 24 }: { onClick?: () => void; size?: number 
 const NAV_ITEMS = [
   { label: "Home", action: "login" as Screen },
   { label: "Watch", action: "video" as Screen },
-  { label: "Studio", action: "creator" as Screen },
 ];
 
 function MenuOverlay({ onNavigate, onClose }: { onNavigate: (screen: Screen) => void; onClose: () => void }) {
@@ -551,6 +550,13 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
         >
           Watch Now
         </button>
+        <a
+          href="/studio"
+          className="mt-4 text-[16px] transition-opacity hover:opacity-70"
+          style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 600, color: "rgba(242,237,230,0.72)" }}
+        >
+          For creators
+        </a>
       </div>
     </div>
   );
