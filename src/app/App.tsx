@@ -2,9 +2,16 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import svgPaths from "../imports/svg-tndr1lml7l";
 import { useFaceDetection } from "./hooks/useFaceDetection";
 import type { SmileData, SmileEvent } from "./hooks/useFaceDetection";
+import {
+  DEMO_MOMENTS,
+  DEMO_VIDEO_DURATION,
+  DEMO_VIDEO_POSTER,
+  DEMO_VIDEO_SRC,
+} from "../felt/demoVideo";
 
-const VIDEO_ID = "3042473-hd_1920_1080_30fps";
-const VIDEO_URL = `${import.meta.env.BASE_URL}demo.mp4`;
+const VIDEO_ID = "sunday-morning";
+const VIDEO_URL = DEMO_VIDEO_SRC;
+const FELT_MOMENTS = DEMO_MOMENTS;
 
 type Screen = "login" | "video" | "summary" | "closure" | "creator";
 type CameraAccess = "prompt" | "granted" | "denied" | "unavailable";
@@ -706,11 +713,12 @@ function VideoScreen({ detectSmiles, onEnd, onSkip, onLogoClick }: { detectSmile
       <video
         ref={videoRef}
         src={VIDEO_URL}
+        poster={DEMO_VIDEO_POSTER}
         crossOrigin="anonymous"
         autoPlay
         playsInline
         muted
-        className="absolute inset-0 w-full h-full object-cover z-0"
+        className="felt-demo-video absolute inset-0 w-full h-full object-cover z-0"
       />
 
       {/* Subtle overall darken */}
@@ -1015,6 +1023,34 @@ function SummaryScreen({
           </p>
         )}
 
+        <div className="w-full mb-7 flex flex-col gap-3">
+          {FELT_MOMENTS.map((moment) => (
+            <div
+              key={moment.time}
+              className="flex items-center gap-3 px-3 py-3 rounded-[10px]"
+              style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.04)" }}
+            >
+              <img
+                src={moment.src}
+                alt=""
+                className="felt-demo-still shrink-0 rounded-[6px] object-cover"
+                style={{ width: 80, height: 45, border: "1px solid rgba(255,255,255,0.08)" }}
+              />
+              <div className="flex flex-col gap-1 flex-1 min-w-0">
+                <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, color: "#e8a87c" }}>
+                  {moment.time}
+                </span>
+                <span style={{ fontFamily: "'DM Sans', sans-serif", fontStyle: "italic", fontSize: 12, color: "rgba(242,237,230,0.52)" }}>
+                  {moment.label}
+                </span>
+              </div>
+              <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "rgba(242,237,230,0.42)", flexShrink: 0 }}>
+                {moment.duration}
+              </span>
+            </div>
+          ))}
+        </div>
+
         <p
           className="text-[14px] text-center mb-6 tracking-[0.35px]"
           style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, color: "rgba(242,237,230,0.48)" }}
@@ -1132,7 +1168,7 @@ const CREATOR_VIDEO_THUMBS: Record<string, string> = {
 };
 
 const CREATOR_VIDEOS: VideoEntry[] = [
-  { id: VIDEO_ID, title: "Sunday Morning, Unedited", subtitle: "A quiet morning in real time", duration: "1:02", publishedAt: "3 days ago", hasData: true, gradFrom: "#211c15", gradTo: "#14100c" },
+  { id: VIDEO_ID, title: "Sunday Morning, Unedited", subtitle: "A quiet morning in real time", duration: DEMO_VIDEO_DURATION, publishedAt: "3 days ago", hasData: true, gradFrom: "#211c15", gradTo: "#14100c" },
   { id: "golden-hour-walk", title: "Golden Hour, Last Light", subtitle: "The sky did something extraordinary", duration: "2:38", publishedAt: "1 week ago", hasData: false, gradFrom: "#1e1710", gradTo: "#100e0a" },
   { id: "table-for-two", title: "Table for Two", subtitle: "An evening in three courses", duration: "4:11", publishedAt: "2 weeks ago", hasData: false, gradFrom: "#1a1410", gradTo: "#0f0d0b" },
 ];
@@ -1141,12 +1177,6 @@ const FAKE_AVG_SMILES: Record<string, number> = {
   "golden-hour-walk": 2.4,
   "table-for-two": 0.9,
 };
-
-const FELT_MOMENTS = [
-  { time: "0:08", label: "the opening shot" },
-  { time: "0:23", label: "the turn" },
-  { time: "0:47", label: "the ending" },
-];
 
 function FeltTimeline() {
   return (
@@ -1244,10 +1274,11 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
                   {v.id === VIDEO_ID ? (
                     <video
                       src={VIDEO_URL}
+                      poster={DEMO_VIDEO_POSTER}
                       muted
                       playsInline
                       preload="metadata"
-                      className="w-full h-full object-cover"
+                      className="felt-demo-video w-full h-full object-cover"
                       style={{ display: "block" }}
                     />
                   ) : (
@@ -1296,10 +1327,11 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
             <div className="w-full rounded-[14px] overflow-hidden mb-5" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
               <video
                 src={VIDEO_URL}
+                poster={DEMO_VIDEO_POSTER}
                 controls
                 muted
                 playsInline
-                className="w-full"
+                className="felt-demo-video w-full"
                 style={{ display: "block", aspectRatio: "16/9", background: "#0a0a0a" }}
               />
             </div>
@@ -1353,6 +1385,12 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
                       <div className="flex flex-col gap-3 mt-5">
                         {FELT_MOMENTS.map((m) => (
                           <div key={m.time} className="flex items-center gap-4">
+                            <img
+                              src={m.src}
+                              alt=""
+                              className="felt-demo-still shrink-0 rounded-[6px] object-cover"
+                              style={{ width: 72, height: 40, border: "1px solid rgba(255,255,255,0.08)" }}
+                            />
                             <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 13, color: "#e8a87c", minWidth: 36 }}>{m.time}</span>
                             <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(242,237,230,0.2)" }}>—</span>
                             <span style={{ fontFamily: "'DM Sans', sans-serif", fontStyle: "italic", fontSize: 13, color: "rgba(242,237,230,0.52)" }}>{m.label}</span>
@@ -1401,6 +1439,12 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
                       <div className="flex flex-col gap-3">
                         {FELT_MOMENTS.map((m) => (
                           <div key={m.time} className="flex items-center gap-3">
+                            <img
+                              src={m.src}
+                              alt=""
+                              className="felt-demo-still shrink-0 rounded-[6px] object-cover"
+                              style={{ width: 56, height: 32, border: "1px solid rgba(255,255,255,0.08)" }}
+                            />
                             <span
                               className="shrink-0 flex items-center justify-center rounded-[6px]"
                               style={{ width: 42, height: 26, background: "rgba(232,168,124,0.08)", border: "1px solid rgba(232,168,124,0.15)", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#e8a87c" }}
