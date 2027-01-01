@@ -21,6 +21,7 @@ export function FeltButton({
   disabled,
   onClick,
   type = "button",
+  className,
 }: {
   label: string;
   style?: "primary" | "secondary" | "text";
@@ -28,11 +29,12 @@ export function FeltButton({
   disabled?: boolean;
   onClick?: () => void;
   type?: "button" | "submit";
+  className?: string;
 }) {
   return (
     <button
       type={type}
-      className={`felt-btn felt-btn-${style} felt-btn-${size === "large" ? "lg" : "sm"}`}
+      className={`felt-btn felt-btn-${style} felt-btn-${size === "large" ? "lg" : "sm"}${className ? ` ${className}` : ""}`}
       disabled={disabled}
       onClick={onClick}
     >
@@ -94,31 +96,60 @@ export function FeltHeader({
   tone = "light",
   page = "default",
   avatarSrc,
+  current,
+  onLogoClick,
+  onWatch,
+  onPrivacy,
+  onMenu,
 }: {
   layout?: "desktop" | "mobile";
   space?: "viewer" | "studio";
   tone?: "light" | "on-video";
   page?: "default" | "upload";
   avatarSrc?: string;
+  current?: "watch" | "privacy";
+  onLogoClick?: () => void;
+  onWatch?: () => void;
+  onPrivacy?: () => void;
+  onMenu?: () => void;
 }) {
   const logoColor = tone === "on-video" ? "white" : "primary";
   const logoHeight = layout === "desktop" ? 56 : 48;
+  const logo = <FeltLogo color={logoColor} height={logoHeight} />;
   return (
     <header
       className={`felt-header felt-header-${layout}${tone === "on-video" ? " felt-header-on-video" : ""}`}
     >
       <div className="felt-header-brand">
-        <FeltLogo color={logoColor} height={logoHeight} />
+        {onLogoClick ? (
+          <button type="button" className="felt-header-logo" onClick={onLogoClick} aria-label="Home">
+            {logo}
+          </button>
+        ) : (
+          logo
+        )}
         {space === "studio" && <span className="felt-header-studio-label">Studio</span>}
       </div>
       {layout === "mobile" && space === "viewer" ? (
-        <FeltIconButton icon="menu" tone={tone} label="Open menu" />
+        <FeltIconButton icon="menu" tone={tone} label="Open menu" onClick={onMenu} />
       ) : (
         <nav className="felt-header-nav">
           {space === "viewer" ? (
             <>
-              <span>Watch</span>
-              <span>Privacy</span>
+              {onWatch ? (
+                <button type="button" className={current === "watch" ? "felt-header-current" : undefined} onClick={onWatch}>
+                  Watch
+                </button>
+              ) : (
+                <span>Watch</span>
+              )}
+              {onPrivacy ? (
+                <button type="button" className={current === "privacy" ? "felt-header-current" : undefined} onClick={onPrivacy}>
+                  Privacy
+                </button>
+              ) : (
+                <span>Privacy</span>
+              )}
             </>
           ) : (
             <>
@@ -149,12 +180,22 @@ export function FeltHeader({
   );
 }
 
-export function FeltMenuOverlay({ current = "Watch" }: { current?: "Home" | "Watch" | "Privacy" }) {
+export function FeltMenuOverlay({
+  current = "Watch",
+  onClose,
+  onNavigate,
+  screen = false,
+}: {
+  current?: "Home" | "Watch" | "Privacy";
+  onClose?: () => void;
+  onNavigate?: (item: "Home" | "Watch" | "Privacy") => void;
+  screen?: boolean;
+}) {
   return (
-    <div className="felt-menu">
+    <div className={`felt-menu${screen ? " felt-menu-screen" : ""}`}>
       <div className="felt-menu-top">
         <FeltLogo height={48} />
-        <FeltIconButton icon="x" label="Close menu" />
+        <FeltIconButton icon="x" label="Close menu" onClick={onClose} />
       </div>
       <div className="felt-menu-items">
         {(["Home", "Watch", "Privacy"] as const).map((item) => (
@@ -162,6 +203,7 @@ export function FeltMenuOverlay({ current = "Watch" }: { current?: "Home" | "Wat
             key={item}
             type="button"
             className={`felt-menu-item${item === current ? " felt-menu-item-current" : ""}`}
+            onClick={() => onNavigate?.(item)}
           >
             {item === current && <span className="felt-menu-marker" />}
             {item}
@@ -558,15 +600,23 @@ export function PhotoBlob({
   shape = 0,
   cast = "pink",
   size = 220,
+  width,
+  height,
+  objectPosition,
+  clipId,
 }: {
   src: string;
   shape?: 0 | 1 | 2 | 3;
   cast?: "pink" | "peach" | "mint" | "coral";
   size?: number;
+  width?: number | string;
+  height?: number | string;
+  objectPosition?: string;
+  clipId?: string;
 }) {
-  const id = `blob-${shape}-${cast}`;
+  const id = clipId ?? `blob-${shape}-${cast}`;
   return (
-    <div className="felt-blob" style={{ width: size, height: size * 1.1 }}>
+    <div className="felt-blob" style={{ width: width ?? size, height: height ?? size * 1.1 }}>
       <svg width="0" height="0" aria-hidden>
         <clipPath id={id} clipPathUnits="objectBoundingBox">
           <path d={BLOB_PATHS[shape]} />
@@ -577,7 +627,13 @@ export function PhotoBlob({
         className="felt-blob-photo"
         src={src}
         alt=""
-        style={{ width: "91%", height: "88%", objectFit: "cover", clipPath: `url(#${id})` }}
+        style={{
+          width: "91%",
+          height: "88%",
+          objectFit: "cover",
+          objectPosition,
+          clipPath: `url(#${id})`,
+        }}
       />
     </div>
   );

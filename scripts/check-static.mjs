@@ -68,13 +68,22 @@ if (/fetch\([^)]*smiles/.test(js) || /\/smiles/.test(js)) {
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://127.0.0.1");
   const file = join(dist, url.pathname === "/" ? "index.html" : url.pathname.slice(1));
-  if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) {
+  const missing = !file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory();
+  const spa = missing && !extname(url.pathname);
+  const target = spa ? join(dist, "index.html") : file;
+  if (missing && !spa) {
     res.writeHead(404);
     res.end("not found");
     return;
   }
-  res.writeHead(200, { "content-type": mime[extname(file)] ?? "application/octet-stream" });
-  createReadStream(file).pipe(res);
+  if (!target.startsWith(dist) || !existsSync(target)) {
+    res.writeHead(404);
+    res.end("not found");
+    return;
+  }
+  res.writeHead(200, { "content-type": mime[extname(target)] ?? "application/octet-stream" });
+  createReadStream(target).pipe(res);
+  return;
 });
 
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -82,7 +91,7 @@ const { port } = server.address();
 const base = `http://127.0.0.1:${port}`;
 
 try {
-  for (const path of ["/", "/demo.mp4", "/models/tiny_face_detector_model-weights_manifest.json"]) {
+  for (const path of ["/", "/watch/sunday-morning", "/summary", "/done", "/privacy", "/demo.mp4", "/models/tiny_face_detector_model-weights_manifest.json"]) {
     const res = await fetch(base + path);
     if (!res.ok) fail(`static host failed for ${path}: ${res.status}`);
     await res.arrayBuffer();
