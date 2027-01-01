@@ -243,13 +243,13 @@ export function WatchFeedback({
   state = "reading",
   count,
 }: {
-  state?: "reading" | "smiling" | "off";
+  state?: "reading" | "smiling" | "off" | "loading";
   count?: string;
 }) {
   return (
     <div className="felt-watch-feedback">
-      <CameraDot state={state} />
-      {state !== "off" && (
+      <CameraDot state={state === "loading" ? "loading" : state} />
+      {state !== "off" && state !== "loading" && (
         <>
           <span className="felt-watch-divider" />
           <SmileCount count={count ?? (state === "reading" ? "1 smile" : "2 smiles")} />
@@ -261,8 +261,14 @@ export function WatchFeedback({
 
 export function CameraFallbackBanner({
   reason = "not-now",
+  turnOnLabel = "Turn on camera",
+  onTurnOn,
+  onDismiss,
 }: {
   reason?: "not-now" | "denied" | "unavailable";
+  turnOnLabel?: string;
+  onTurnOn?: () => void;
+  onDismiss?: () => void;
 }) {
   const copy = {
     "not-now": ["Watching without camera", "Smiles aren't read for this video."],
@@ -276,16 +282,28 @@ export function CameraFallbackBanner({
         <strong>{copy[0]}</strong>
         <span>{copy[1]}</span>
       </div>
-      {reason !== "unavailable" && <FeltButton label="Turn on camera" style="text" size="small" />}
-      <FeltIconButton icon="x" label="Dismiss" />
+      {reason !== "unavailable" && (
+        <FeltButton label={turnOnLabel} style="text" size="small" onClick={onTurnOn} />
+      )}
+      <FeltIconButton icon="x" label="Dismiss" onClick={onDismiss} />
     </div>
   );
 }
 
-export function CameraModal() {
+export function CameraModal({
+  onBack,
+  onAllow,
+  onWatchWithout,
+  onHowThisWorks,
+}: {
+  onBack?: () => void;
+  onAllow?: () => void;
+  onWatchWithout?: () => void;
+  onHowThisWorks?: () => void;
+} = {}) {
   return (
     <div className="felt-modal">
-      <button type="button" className="felt-modal-back">
+      <button type="button" className="felt-modal-back" onClick={onBack}>
         <ArrowLeft size={18} strokeWidth={2} />
         Back
       </button>
@@ -300,13 +318,13 @@ export function CameraModal() {
             Your camera video is never recorded or saved.
           </p>
         </div>
-        <button type="button" className="felt-modal-how">
+        <button type="button" className="felt-modal-how" onClick={onHowThisWorks}>
           How this works
         </button>
       </div>
       <div className="felt-modal-actions">
-        <FeltButton label="Allow camera" />
-        <FeltButton label="Watch without camera" style="text" />
+        <FeltButton label="Allow camera" onClick={onAllow} />
+        <FeltButton label="Watch without camera" style="text" onClick={onWatchWithout} />
       </div>
     </div>
   );
