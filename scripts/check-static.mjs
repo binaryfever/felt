@@ -6,7 +6,6 @@ import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
-const dist = join(root, "dist");
 const forbidden = ["figma.site", "make-server", "vuvqwsmbxpuajhnmroyk"];
 const required = [
   "index.html",
@@ -40,6 +39,13 @@ function walk(dir, files = []) {
 
 const build = spawnSync("npm", ["run", "build"], { cwd: root, stdio: "inherit" });
 if (build.status !== 0) fail("npm run build failed");
+
+const distCandidates = [
+  join(root, "dist"),
+  join(root, ".cloudflare/output/v1/workers/default/assets"),
+];
+const dist = distCandidates.find((dir) => existsSync(join(dir, "index.html")));
+if (!dist) fail("missing built index.html in dist or Cloudflare assets output");
 
 for (const file of required) {
   if (!existsSync(join(dist, file))) fail(`missing dist/${file}`);
