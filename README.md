@@ -25,4 +25,6 @@ npm run build
 npm run check
 ```
 
-This rebuilds `dist/`, serves it, and fails if the build still points at Figma Make, the old Supabase host, or a smiles API.
+This checks the Felt tokens, rebuilds `dist/`, serves it, and fails if the build still points at Figma Make, the old Supabase host, or a smiles API.
+
+Open `/preview.html` after `npm run dev` to see the token table and base components.

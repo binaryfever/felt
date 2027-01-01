@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "check": "node scripts/check-static.mjs"
+    "check": "node scripts/check-felt-tokens.mjs && node scripts/check-static.mjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
