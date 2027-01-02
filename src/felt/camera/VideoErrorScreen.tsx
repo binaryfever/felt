@@ -3,6 +3,7 @@ import { FeltButton, FeltHeader } from "../components";
 
 export function VideoErrorScreen({
   layout,
+  cameraWasOn,
   onHome,
   onWatch,
   onPrivacy,
@@ -11,6 +12,7 @@ export function VideoErrorScreen({
   onBack,
 }: {
   layout: "desktop" | "mobile";
+  cameraWasOn: boolean;
   onHome?: () => void;
   onWatch?: () => void;
   onPrivacy?: () => void;
@@ -32,7 +34,10 @@ export function VideoErrorScreen({
       <div className="felt-video-error-card">
         <TriangleAlert size={26} strokeWidth={2} />
         <h2>This video won&apos;t play</h2>
-        <p>Check your connection and try again. Your camera is paused until the video plays.</p>
+        <p>
+          Check your connection and try again.
+          {cameraWasOn && " Your camera is paused until the video plays."}
+        </p>
         <div className="felt-video-error-actions">
           <FeltButton label="Try again" onClick={onRetry} />
           <FeltButton label="Back to start" style="text" onClick={onBack} />

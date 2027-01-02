@@ -17,7 +17,8 @@ export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | 
 
   const handleAllowCamera = useCallback(
     async (from: "modal" | "watch") => {
-      session.resetSessionData();
+      // Turning the camera back on mid-video keeps the smiles already collected.
+      if (from === "modal") session.resetSessionData();
       dispatch({ type: "allow-camera", from });
       const result = await session.requestCamera();
       if (result === "cancelled") return;

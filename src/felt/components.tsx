@@ -324,9 +324,11 @@ export function WatchFeedback({
   expanded,
   controls,
   buttonRef,
+  onTurnOn,
 }: {
   state?: CameraStatus;
   count?: string;
+  onTurnOn?: () => void;
   onClick?: () => void;
   expanded?: boolean;
   controls?: string;
@@ -360,36 +362,48 @@ export function WatchFeedback({
       </button>
     );
   }
+  if (onTurnOn) {
+    return (
+      <div className={`felt-watch-feedback felt-watch-feedback-${state} felt-watch-feedback-action`}>
+        {content}
+        <span className="felt-watch-divider" />
+        <button type="button" className="felt-watch-turn-on" onClick={onTurnOn}>
+          Turn on camera
+        </button>
+      </div>
+    );
+  }
   return <div className={`felt-watch-feedback felt-watch-feedback-${state}`}>{content}</div>;
 }
 
+const CAMERA_ERRORS = {
+  denied: ["Camera access was denied", "Allow it in your browser settings, then try again."],
+  missing: ["No camera found", "Felt couldn't find a camera on this device. You can still watch."],
+  busy: ["Camera is busy", "Your camera is in use by another app. Close it and try again."],
+  models: ["Smile detection couldn't load", "Check your connection and try again."],
+};
+
 export function CameraFallbackBanner({
-  reason = "not-now",
-  turnOnLabel = "Turn on camera",
-  onTurnOn,
+  reason = "denied",
+  onRetry,
   onDismiss,
 }: {
-  reason?: "not-now" | "denied" | "unavailable";
-  turnOnLabel?: string;
-  onTurnOn?: () => void;
+  reason?: keyof typeof CAMERA_ERRORS;
+  onRetry?: () => void;
   onDismiss?: () => void;
 }) {
-  const copy = {
-    "not-now": ["Watching without camera", "Smiles aren't read for this video."],
-    denied: ["Camera access was denied", "Allow it in your browser settings, then turn the camera on."],
-    unavailable: ["No camera found", "Felt couldn't find a camera on this device. You can still watch."],
-  }[reason];
+  const [title, body] = CAMERA_ERRORS[reason];
   return (
     <div className="felt-fallback">
-      <VideoOff size={20} strokeWidth={2} />
-      <div className="felt-fallback-copy">
-        <strong>{copy[0]}</strong>
-        <span>{copy[1]}</span>
+      <VideoOff size={20} strokeWidth={2} aria-hidden />
+      <div className="felt-fallback-copy" role="status">
+        <strong>{title}</strong>
+        <span>{body}</span>
       </div>
-      {reason !== "unavailable" && (
-        <FeltButton label={turnOnLabel} style="text" size="small" onClick={onTurnOn} />
-      )}
-      <FeltIconButton icon="x" label="Dismiss" onClick={onDismiss} />
+      <div className="felt-fallback-actions">
+        <FeltButton label="Try again" style="text" size="small" onClick={onRetry} />
+        <FeltIconButton icon="x" label="Dismiss" onClick={onDismiss} />
+      </div>
     </div>
   );
 }

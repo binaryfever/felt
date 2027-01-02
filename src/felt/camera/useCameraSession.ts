@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as faceapi from "face-api.js";
 import type { FallbackReason, SmileMoment } from "./types";
+import { classifyCameraError } from "./cameraErrors";
 import { captureWatchThumb } from "./captureWatchThumb";
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models`;
@@ -55,26 +56,6 @@ async function warmupFaceModels() {
 }
 
 export type CameraRequestResult = "granted" | "cancelled" | FallbackReason;
-
-function classifyCameraError(err: unknown): FallbackReason {
-  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    return "unavailable";
-  }
-  const name = err instanceof DOMException ? err.name : "";
-  if (
-    name === "NotFoundError" ||
-    name === "DevicesNotFoundError" ||
-    name === "OverconstrainedError" ||
-    name === "NotReadableError" ||
-    name === "TrackStartError"
-  ) {
-    return "unavailable";
-  }
-  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "denied";
-  }
-  return "denied";
-}
 
 export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement | null>) {
   const [modelsReady, setModelsReady] = useState(false);
@@ -306,7 +287,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
 
   const requestCamera = useCallback(async (): Promise<CameraRequestResult> => {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      return "unavailable";
+      return "missing";
     }
     stopTracks();
     const requestId = requestIdRef.current;
@@ -336,7 +317,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
     if (cancelled()) return "cancelled";
     if (!loaded) {
       stopTracks();
-      return "unavailable";
+      return "models";
     }
     setModelsReady(true);
     setCameraActive(true);
@@ -361,7 +342,8 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
   const pauseForVideoError = useCallback(() => {
     setDetectionActive(false);
     stopTracks();
-  }, [setDetectionActive, stopTracks]);
+    resetSessionData();
+  }, [resetSessionData, setDetectionActive, stopTracks]);
 
   const endSession = useCallback(() => {
     finalizeOngoingSmile();

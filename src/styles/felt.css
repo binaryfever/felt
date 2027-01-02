@@ -408,6 +408,31 @@
   }
 }
 
+.felt-watch-turn-on {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Extends the tap target to 44px without growing the pill. */
+.felt-watch-turn-on::after {
+  content: "";
+  position: absolute;
+  inset: -13px -10px -13px -14px;
+}
+
+.felt-watch-turn-on:hover {
+  color: var(--color-accent-text);
+}
+
 .felt-watch-divider {
   flex-shrink: 0;
   width: 1px;
@@ -425,6 +450,17 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--overlay-pill);
+}
+
+.felt-fallback > svg,
+.felt-fallback .felt-icon-btn {
+  flex-shrink: 0;
+}
+
+.felt-fallback-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .felt-fallback-copy {
@@ -1191,14 +1227,49 @@
   margin: auto;
 }
 
+/* Sits above the player controls, below the faces in the frame. */
 .felt-watch-fallback-row {
   display: flex;
   justify-content: center;
-  padding: 0 var(--space-12);
 }
 
 .felt-watch-fallback-row .felt-fallback {
   width: min(560px, 100%);
+}
+
+@media (max-width: 799px) {
+  .felt-watch-fallback-row .felt-fallback {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: var(--space-10) var(--space-4) var(--space-4) var(--space-12);
+  }
+
+  .felt-watch-fallback-row .felt-fallback-copy {
+    padding-right: var(--space-8);
+  }
+
+  .felt-watch-fallback-row .felt-fallback-copy span {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .felt-watch-fallback-row .felt-fallback-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+
+  .felt-watch-feedback-action {
+    gap: var(--space-8);
+  }
+}
+
+@media (max-width: 359px) {
+  .viewer-camera-pill .felt-watch-feedback-action {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100vw - 24px);
+    border-radius: var(--radius-card);
+  }
 }
 
 .felt-video-error-host {
