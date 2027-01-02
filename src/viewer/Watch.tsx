@@ -6,13 +6,14 @@ import {
   CreatorRow,
   FeltHeader,
   ProgressBar,
-  WatchFeedback,
+  type CameraStatus,
 } from "../felt/components";
 import {
   VideoErrorScreen,
   formatDurationSeconds,
   formatSmileCount,
   useCameraFlow,
+  usePlaybackWatchdog,
   type CameraFlowState,
 } from "../felt/camera";
 import {
@@ -21,6 +22,7 @@ import {
   DEMO_VIDEO_POSTER,
   DEMO_VIDEO_SRC,
 } from "../felt/demoVideo";
+import { CameraPill } from "./CameraPill";
 import { Landing } from "./Landing";
 import { videoTitle } from "./videos";
 import {
@@ -53,11 +55,14 @@ type CameraControls = {
   state: WatchSlice;
   detectionActive: boolean;
   isSmiling: boolean;
+  faceMissing: boolean;
   smileCount: number;
+  detected: boolean;
   onPlaybackActive: (active: boolean) => void;
   onVideoError: () => void;
   onDismissFallback: () => void;
   onTurnOnCamera: () => void;
+  onTurnOffCamera: () => void;
 };
 
 const noop = () => {};
@@ -81,10 +86,12 @@ function CameraWatch({
 }: Omit<WatchProps, "previewFigma">) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const playbackActiveRef = useRef(false);
+  // Whether detection ran in this session, so moments survive turning the camera off.
+  const [detected, setDetected] = useState(false);
   const endedRef = useRef(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  const { state, dispatch, session, handleAllowCamera, handleWatchWithout, finishWatch } =
+  const { state, dispatch, session, handleAllowCamera, handleWatchWithout, cancelRequest, finishWatch } =
     useCameraFlow(videoRef);
 
   const cameraOn = state.kind === "watching" && state.camera === "on";
@@ -116,21 +123,34 @@ function CameraWatch({
       session.setDetectionActive(false);
       return;
     }
-    session.setDetectionActive(playbackActiveRef.current && session.cameraActive);
+    if (!playbackActiveRef.current || !session.cameraActive) return;
+    session.setDetectionActive(true);
+    setDetected(true);
   }, [session.cameraActive, session.setDetectionActive, state]);
 
+  // Detection keeps running through brief pauses. A longer stop releases the camera.
   const onPlaybackActive = useCallback(
     (active: boolean) => {
-      playbackActiveRef.current = active;
-      if (state.kind !== "watching" || state.camera !== "on") return;
-      session.setDetectionActive(active && session.cameraActive);
+      if (!active) return;
+      playbackActiveRef.current = true;
+      if (state.kind !== "watching" || state.camera !== "on" || !session.cameraActive) return;
+      session.setDetectionActive(true);
+      setDetected(true);
     },
     [session.cameraActive, session.setDetectionActive, state]
   );
 
+  const turnOffCamera = useCallback(() => {
+    session.endSession();
+    dispatch({ type: "camera-off" });
+  }, [dispatch, session]);
+
+  usePlaybackWatchdog(videoRef, cameraOn && session.cameraActive, turnOffCamera);
+
   const onVideoError = useCallback(() => {
     const cameraWasOn = state.kind === "watching" && state.camera === "on";
     playbackActiveRef.current = false;
+    setDetected(false);
     session.pauseForVideoError();
     dispatch({ type: "video-error", cameraWasOn });
   }, [dispatch, session, state]);
@@ -139,7 +159,9 @@ function CameraWatch({
     if (endedRef.current) return;
     endedRef.current = true;
     const detection =
-      state.kind === "watching" && state.camera === "on" && session.cameraActive ? "on" : "off";
+      detected || (state.kind === "watching" && state.camera === "on" && session.cameraActive)
+        ? "on"
+        : "off";
     const result = finishWatch(detection);
     const moments: ViewerMoment[] = result.moments.map((moment) => ({
       time: formatClock(moment.videoTime),
@@ -155,7 +177,7 @@ function CameraWatch({
       moments,
     });
     onFinished();
-  }, [finishWatch, onFinished, props.videoId, session.cameraActive, state]);
+  }, [detected, finishWatch, onFinished, props.videoId, session.cameraActive, state]);
 
   const showModal = state.kind === "modal" || (state.kind === "requesting" && state.from === "modal");
 
@@ -181,10 +203,17 @@ function CameraWatch({
         >
           <div className="felt-modal-scrim" aria-hidden />
           <CameraModal
-            onBack={onBack}
+            waiting={state.kind === "requesting"}
+            onBack={() => {
+              cancelRequest();
+              onBack();
+            }}
             onAllow={() => void handleAllowCamera("modal")}
             onWatchWithout={handleWatchWithout}
-            onHowThisWorks={onHowThisWorks}
+            onHowThisWorks={() => {
+              cancelRequest();
+              onHowThisWorks();
+            }}
           />
         </div>
       </>
@@ -222,31 +251,27 @@ function CameraWatch({
         state: state as WatchSlice,
         detectionActive: state.kind === "watching" && state.camera === "on" && session.cameraActive,
         isSmiling: session.isSmiling,
+        faceMissing: session.faceMissing,
         smileCount: session.smileCount,
+        detected,
         onPlaybackActive,
         onVideoError,
         onDismissFallback: () => dispatch({ type: "dismiss-fallback" }),
         onTurnOnCamera: () => void handleAllowCamera("watch"),
+        onTurnOffCamera: turnOffCamera,
       }}
     />
   );
 }
 
-function feedbackFor(camera: CameraControls | undefined) {
-  if (!camera) return "smiling" as const;
-  const { state, detectionActive, isSmiling } = camera;
-  const cameraOn = state.kind === "watching" && state.camera === "on";
-  const cameraOff = state.kind === "watching" && state.camera === "off";
-  const requesting = state.kind === "requesting";
-  const loading =
-    requesting || (state.kind === "watching" && state.camera === "on" && state.loading);
-
-  if (cameraOff) return "off" as const;
-  if (loading) return "loading" as const;
-  if (isSmiling && detectionActive) return "smiling" as const;
-  if (cameraOn && detectionActive) return "reading" as const;
-  if (cameraOn) return "loading" as const;
-  return "off" as const;
+function feedbackFor(camera: CameraControls | undefined): CameraStatus {
+  if (!camera) return "smiling";
+  const { state, detectionActive, isSmiling, faceMissing } = camera;
+  if (state.kind === "requesting") return "loading";
+  if (state.camera === "off") return "off";
+  if (state.loading || !detectionActive) return "loading";
+  if (faceMissing) return "no-face";
+  return isSmiling ? "smiling" : "reading";
 }
 
 function WatchPlayer({
@@ -359,6 +384,10 @@ function WatchPlayer({
       ? camera.state.fallback
       : null;
   const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
+  const cameraLive = Boolean(camera?.detectionActive);
+  const showCount = !camera || cameraLive || camera.detected;
+  const hidden = !(showControls || previewFigma || fallback);
+  const chromeClass = hidden ? (cameraLive ? " is-faded" : " is-hidden") : "";
 
   // Bring the controls back so each newly detected smile is visible.
   useEffect(() => {
@@ -379,7 +408,7 @@ function WatchPlayer({
       />
       <div className="viewer-watch-top-scrim" />
       <div className="viewer-watch-bottom-scrim" />
-      <div className={`viewer-watch-chrome${showControls || previewFigma || fallback ? "" : " is-hidden"}`}>
+      <div className={`viewer-watch-chrome${chromeClass}`}>
         <div className="viewer-watch-top">
           <FeltHeader
             layout={layout}
@@ -391,7 +420,11 @@ function WatchPlayer({
             onMenu={onMenu}
           />
           <div className="viewer-watch-feedback">
-            <WatchFeedback state={feedbackState} count={formatSmileCount(smileCount)} />
+            <CameraPill
+              state={feedbackState}
+              count={showCount && feedbackState !== "loading" ? formatSmileCount(smileCount) : undefined}
+              onTurnOff={cameraLive ? camera?.onTurnOffCamera : undefined}
+            />
           </div>
           {fallback && (
             <div className="felt-watch-fallback-row">

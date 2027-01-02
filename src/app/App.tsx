@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, matchPath, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { FeltMenuOverlay } from "../felt/components";
 import StudioApp from "../felt/studio/StudioApp";
-import { DEMO_VIDEO_ID, NEXT_VIDEO_ID, figmaSession, readSession } from "../viewer/data";
+import { DEMO_VIDEO_ID, figmaSession, readSession } from "../viewer/data";
 import { Done } from "../viewer/Done";
 import { Landing } from "../viewer/Landing";
 import { Privacy } from "../viewer/Privacy";
@@ -84,7 +84,6 @@ function ViewerShell() {
               <Summary
                 session={session}
                 {...shared}
-                onNext={() => go(`/watch/${NEXT_VIDEO_ID}`)}
                 onAgain={() => go(watchPath(session.videoId))}
                 onDone={() => go("/done")}
                 onShared={() => go("/privacy")}
