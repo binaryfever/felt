@@ -1,0 +1,45 @@
+/* Keyboard focus */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+:is(.viewer-watch, .felt-video-error-host, .studio-preview) :focus-visible {
+  outline-color: var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+:is(.felt-fallback, .felt-video-error-card, .viewer-camera-menu) :focus-visible {
+  outline-color: var(--color-ink);
+  box-shadow: none;
+}
+
+/* Headings take focus on screen changes but are not controls. */
+:is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Keep faded player controls visible while one has keyboard focus. */
+.viewer-watch-chrome:is(.is-hidden, .is-faded):has(:focus-visible:not(.viewer-camera-pill *)),
+.viewer-watch-chrome.is-faded:has(:focus-visible:not(.viewer-camera-pill *)) > .viewer-watch-top > .felt-header,
+.viewer-watch-chrome.is-faded:has(:focus-visible:not(.viewer-camera-pill *)) > .viewer-watch-bottom {
+  opacity: 1;
+}
+
+/* Native dialog reset. Layout comes from the class passed alongside. */
+dialog.felt-dialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overscroll-behavior: contain;
+}
+
+dialog.felt-dialog::backdrop {
+  background: transparent;
+}

@@ -1,4 +1,4 @@
-import { useCallback, useReducer } from "react";
+import { useCallback, useEffect, useReducer } from "react";
 import {
   buildWatchSession,
   cameraFlowReducer,
@@ -46,6 +46,19 @@ export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | 
     },
     [session]
   );
+
+  // The consent dialog handles its own Escape. This covers requests made mid-video.
+  const pendingInPlayer = state.kind === "requesting" && state.from === "watch";
+  useEffect(() => {
+    if (!pendingInPlayer) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      cancelRequest();
+      dispatch({ type: "cancel-request" });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pendingInPlayer, cancelRequest]);
 
   return {
     state,

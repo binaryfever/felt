@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, matchPath, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { FeltMenuOverlay } from "../felt/components";
 import StudioApp from "../felt/studio/StudioApp";
@@ -9,6 +9,7 @@ import { Privacy } from "../viewer/Privacy";
 import { Summary } from "../viewer/Summary";
 import { Watch } from "../viewer/Watch";
 import { isKnownVideo, watchPath } from "../viewer/videos";
+import { useScreenFocus } from "./useScreenFocus";
 import "../styles/viewer.css";
 
 function useLayout() {
@@ -32,6 +33,8 @@ function ViewerShell() {
   const session = previewFigma ? figmaSession() : readSession();
   const fromWatchModal = Boolean((location.state as { fromWatchModal?: boolean } | null)?.fromWatchModal);
   const currentVideoId = videoIdFor(location.pathname, location.state, session?.videoId);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useScreenFocus(rootRef, location.pathname);
 
   const currentMenu = useMemo(() => {
     if (location.pathname.startsWith("/watch")) return "Watch" as const;
@@ -54,7 +57,7 @@ function ViewerShell() {
   };
 
   return (
-    <div className="felt-root viewer-root">
+    <div ref={rootRef} className="felt-root viewer-root">
       <Routes>
         <Route
           path="/"

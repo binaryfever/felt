@@ -66,6 +66,9 @@ export function cameraFlowReducer(
     case "camera-off":
       if (state.kind !== "watching" || state.camera !== "on") return state;
       return { ...state, camera: "off", fallback: null, loading: false, smiling: false };
+    case "cancel-request":
+      if (state.kind !== "requesting") return state;
+      return { ...watchingOn(false), camera: "off" };
     default:
       return state;
   }
