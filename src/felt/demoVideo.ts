@@ -12,11 +12,26 @@ export const DEMO_MOMENT_STILLS = [
   `${base}demo/moment-3.png`,
 ] as const;
 
-export const DEMO_MOMENTS = [
-  { time: "0:04", label: "They lock eyes", duration: "4s", src: DEMO_MOMENT_STILLS[0] },
-  { time: "0:09", label: "Both crack up", duration: "2s", src: DEMO_MOMENT_STILLS[1] },
-  { time: "0:13", label: "Laughing by the sea", duration: "4s", src: DEMO_MOMENT_STILLS[2] },
+export function formatClock(seconds: number) {
+  const safe = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+/** Sample moments for the demo clip, in seconds. Each starts near where its still was taken. */
+export const DEMO_SAMPLE_MOMENTS = [
+  { at: 0, seconds: 1, share: 0.3, label: "They lock eyes", src: DEMO_MOMENT_STILLS[0] },
+  { at: 2, seconds: 2, share: 0.45, label: "Both crack up", src: DEMO_MOMENT_STILLS[1] },
+  { at: 4, seconds: 1, share: 0.35, label: "Laughing by the sea", src: DEMO_MOMENT_STILLS[2] },
 ] as const;
+
+export const DEMO_MOMENTS = DEMO_SAMPLE_MOMENTS.map((moment) => ({
+  time: formatClock(moment.at),
+  label: moment.label,
+  duration: `${moment.seconds}s`,
+  src: moment.src,
+}));
+
+export const DEMO_SAMPLE_SMILE_MS = DEMO_SAMPLE_MOMENTS.reduce((sum, m) => sum + m.seconds * 1000, 0);
 
 export const DEMO_CREATOR_AVATAR = `${base}preview/avatar.png`;
 export const DEMO_NEXT_THUMB = `${base}preview/thumb.png`;

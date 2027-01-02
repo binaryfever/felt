@@ -433,11 +433,17 @@
 }
 
 .studio-chart-labels {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  height: 18px;
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
+}
+
+.studio-chart-labels span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
 }
 
 .studio-peaks .felt-moment {

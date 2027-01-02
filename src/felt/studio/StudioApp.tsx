@@ -162,17 +162,23 @@ function SmileChart({ video, mobile }: { video: StudioVideo; mobile: boolean }) 
             key={index}
             className={`studio-chart-bar${bar.peak ? " studio-chart-bar-peak" : ""}`}
             style={{ height: bar.height }}
-            title={`${index}s`}
+            title={bar.time}
           />
         ))}
       </div>
       <div className="studio-chart-axis" />
       <div className="studio-chart-labels">
-        <span>0:00</span>
-        <span>0:04</span>
-        <span>0:09</span>
-        <span>0:13</span>
-        <span>0:05</span>
+        {video.ticks.map((tick, index) => (
+          <span
+            key={tick.label}
+            style={{
+              left: `${tick.position * 100}%`,
+              transform: `translateX(${index === 0 ? 0 : index === video.ticks.length - 1 ? -100 : -50}%)`,
+            }}
+          >
+            {tick.label}
+          </span>
+        ))}
       </div>
     </section>
   );
