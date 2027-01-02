@@ -110,6 +110,20 @@
   object-fit: cover;
 }
 
+/* Full frame when the video and screen orientations differ. */
+.viewer-watch[data-fit^="contain"] .viewer-watch-video {
+  box-sizing: border-box;
+  padding-top: var(--fit-top, 0px);
+  padding-bottom: var(--fit-bottom, 0px);
+  object-fit: contain;
+  object-position: center;
+}
+
+/* Overlays sit on the ink background here, so the frame needs no scrim. */
+.viewer-watch[data-fit="contain-clear"] :is(.viewer-watch-top-scrim, .viewer-watch-bottom-scrim) {
+  display: none;
+}
+
 .viewer-watch-top-scrim,
 .viewer-watch-bottom-scrim {
   position: absolute;

@@ -567,14 +567,6 @@
   object-position: 50% 40%;
 }
 
-@media (max-width: 800px) and (orientation: portrait) {
-  .felt-demo-video,
-  .viewer-watch-video,
-  .felt-watch-video {
-    object-position: 31.5% center;
-  }
-}
-
 .felt-moment img {
   width: 96px;
   height: 54px;

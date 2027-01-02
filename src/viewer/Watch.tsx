@@ -31,6 +31,7 @@ import {
   saveSession,
   type ViewerMoment,
 } from "./data";
+import { useVideoFit } from "./useVideoFit";
 
 type NavProps = {
   layout: "desktop" | "mobile";
@@ -319,6 +320,8 @@ function WatchPlayer({
       if (hideTimer.current) clearTimeout(hideTimer.current);
     };
   }, [resetControls]);
+
+  useVideoFit(videoRef);
 
   useEffect(() => {
     const video = videoRef.current;
