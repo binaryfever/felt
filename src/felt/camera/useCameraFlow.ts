@@ -1,16 +1,24 @@
-import { useCallback, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import {
   buildWatchSession,
   cameraFlowReducer,
   initialCameraFlowState,
 } from "./cameraFlowReducer";
-import type { CameraFlowAction, CameraFlowState } from "./types";
+import type { CameraFlowAction, CameraFlowState, WatchSession } from "./types";
 import { useCameraSession } from "./useCameraSession";
 
 export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | null>) {
   const [state, dispatch] = useReducer(cameraFlowReducer, initialCameraFlowState);
   const session = useCameraSession(watchVideoRef);
   const requestingRef = useRef(false);
+  const activeRef = useRef(true);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
 
   const send = useCallback((action: CameraFlowAction) => {
     dispatch(action);
@@ -24,6 +32,11 @@ export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | 
       dispatch({ type: "allow-camera", from });
       const result = await session.requestCamera();
       requestingRef.current = false;
+      // The viewer left or finished while the permission prompt was open.
+      if (!activeRef.current) {
+        session.stopTracks();
+        return;
+      }
       if (result === "granted") {
         dispatch({ type: "camera-granted" });
         dispatch({ type: "detection-loading", loading: false });
@@ -41,12 +54,10 @@ export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | 
   }, [session]);
 
   const finishWatch = useCallback(
-    (detection: "on" | "off") => {
+    (detection: "on" | "off"): WatchSession => {
+      activeRef.current = false;
       const { moments, totalSmileDurationMs } = session.snapshotAndEnd();
-      dispatch({
-        type: "end-watch",
-        session: buildWatchSession(detection, moments, totalSmileDurationMs),
-      });
+      return buildWatchSession(detection, moments, totalSmileDurationMs);
     },
     [session]
   );

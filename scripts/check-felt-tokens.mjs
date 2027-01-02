@@ -87,12 +87,6 @@ for (const file of files) {
   if (!/\.(css|ts|tsx)$/.test(file)) continue;
   const text = readFileSync(file, "utf8");
   for (const rule of forbidden) {
-    if (rule.name === "gradient") {
-      const lines = text.split("\n").filter((line) => rule.re.test(line));
-      const banned = lines.filter((line) => !line.includes("--overlay-video-"));
-      if (banned.length) fail(`${relative(root, file)} contains forbidden ${rule.name}`);
-      continue;
-    }
     if (rule.re.test(text)) fail(`${relative(root, file)} contains forbidden ${rule.name}`);
   }
 }

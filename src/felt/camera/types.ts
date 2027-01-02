@@ -15,7 +15,6 @@ export type WatchSession = {
 };
 
 export type CameraFlowState =
-  | { kind: "landing" }
   | { kind: "modal" }
   | { kind: "requesting"; from: "modal" | "watch" }
   | {
@@ -26,12 +25,9 @@ export type CameraFlowState =
       smiling: boolean;
       smileCount: number;
     }
-  | { kind: "video-error"; cameraWasOn: boolean }
-  | { kind: "summary"; session: WatchSession };
+  | { kind: "video-error"; cameraWasOn: boolean };
 
 export type CameraFlowAction =
-  | { type: "watch-now" }
-  | { type: "modal-back" }
   | { type: "watch-without-camera" }
   | { type: "allow-camera"; from: "modal" | "watch" }
   | { type: "camera-granted" }
@@ -39,9 +35,5 @@ export type CameraFlowAction =
   | { type: "dismiss-fallback" }
   | { type: "video-error"; cameraWasOn: boolean }
   | { type: "video-retry" }
-  | { type: "video-back-to-start" }
-  | { type: "end-watch"; session: WatchSession }
-  | { type: "watch-again" }
-  | { type: "done-for-now" }
   | { type: "detection-loading"; loading: boolean }
   | { type: "smile-state"; smiling: boolean; smileCount: number };

@@ -33,12 +33,14 @@ export type ViewerMoment = {
 
 export type ViewerSession = {
   videoId: string;
+  detection: "on" | "off";
   smileCount: number;
   totalSmileDurationMs: number;
   moments: ViewerMoment[];
 };
 
 const SESSION_KEY = "felt-viewer-session";
+let memorySession: ViewerSession | null = null;
 
 export function asset(path: string) {
   return `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
@@ -49,21 +51,23 @@ export function formatClock(seconds: number) {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
 }
 
-export function formatSmileDuration(ms: number) {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  if (seconds === 1) return "1 second of smiling";
-  return `${seconds} seconds of smiling`;
-}
-
+// Holds smile moments and stills of the watched video only, never camera frames.
 export function saveSession(session: ViewerSession) {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  memorySession = session;
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // Storage is full or blocked. The in-memory copy still serves this page load.
+  }
 }
 
 export function readSession(): ViewerSession | null {
-  const raw = sessionStorage.getItem(SESSION_KEY);
-  if (!raw) return null;
+  if (memorySession) return memorySession;
   try {
-    return JSON.parse(raw) as ViewerSession;
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw) as ViewerSession;
+    return session?.detection === "on" || session?.detection === "off" ? session : null;
   } catch {
     return null;
   }
@@ -72,6 +76,7 @@ export function readSession(): ViewerSession | null {
 export function figmaSession(): ViewerSession {
   return {
     videoId: DEMO_VIDEO_ID,
+    detection: "on",
     smileCount: 3,
     totalSmileDurationMs: 10000,
     moments: FIGMA_MOMENTS.map((moment) => ({

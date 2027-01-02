@@ -1,29 +1,34 @@
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
 import { FeltButton, FeltHeader } from "../components";
 
 export function VideoErrorScreen({
+  layout,
+  onHome,
+  onWatch,
+  onPrivacy,
+  onMenu,
   onRetry,
   onBack,
 }: {
+  layout: "desktop" | "mobile";
+  onHome?: () => void;
+  onWatch?: () => void;
+  onPrivacy?: () => void;
+  onMenu?: () => void;
   onRetry: () => void;
   onBack: () => void;
 }) {
-  const [mobile, setMobile] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(max-width: 800px)").matches
-  );
-
-  useEffect(() => {
-    const mql = window.matchMedia("(max-width: 800px)");
-    const update = () => setMobile(mql.matches);
-    update();
-    mql.addEventListener("change", update);
-    return () => mql.removeEventListener("change", update);
-  }, []);
-
   return (
     <div className="felt-video-error-host">
-      <FeltHeader layout={mobile ? "mobile" : "desktop"} tone="on-video" />
+      <FeltHeader
+        layout={layout}
+        tone="on-video"
+        current="watch"
+        onLogoClick={onHome}
+        onWatch={onWatch}
+        onPrivacy={onPrivacy}
+        onMenu={onMenu}
+      />
       <div className="felt-video-error-card">
         <TriangleAlert size={26} strokeWidth={2} />
         <h2>This video won&apos;t play</h2>
