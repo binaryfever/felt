@@ -1,4 +1,5 @@
 import { VideoOff } from "lucide-react";
+import { videoTitle } from "./videos";
 import {
   FeltButton,
   FeltHeader,
@@ -48,7 +49,7 @@ export function Summary({
           <div className="viewer-summary-title">
             <h1>{heading}</h1>
             <p>
-              {DEMO_VIDEO.title} · {DEMO_VIDEO.creator}
+              {videoTitle(session.videoId)} · {DEMO_VIDEO.creator}
             </p>
           </div>
           {detectionOff ? (

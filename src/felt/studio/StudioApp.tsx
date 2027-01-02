@@ -15,7 +15,6 @@ import {
   STUDIO_VIDEOS,
   findStudioVideo,
   formatCount,
-  shareDisplay,
   shareUrl,
   studioTotals,
   type StudioVideo,
@@ -52,9 +51,11 @@ async function copyText(value: string) {
 
 function StudioChrome({
   mobile,
+  viewerPath = `/watch/${STUDIO_VIDEOS[0].slug}`,
   children,
 }: {
   mobile: boolean;
+  viewerPath?: string;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -67,7 +68,7 @@ function StudioChrome({
         showUpload={false}
         onLogoClick={() => navigate("/studio")}
         onYourVideos={() => navigate("/studio")}
-        onViewAsViewer={() => navigate("/")}
+        onViewAsViewer={() => navigate(viewerPath)}
       />
       {children}
     </div>
@@ -194,7 +195,7 @@ function StudioDetail({ video, mobile }: { video: StudioVideo; mobile: boolean }
   };
 
   return (
-    <StudioChrome mobile={mobile}>
+    <StudioChrome mobile={mobile} viewerPath={`/watch/${video.slug}`}>
       <main className={`studio-body studio-body-detail${mobile ? " studio-body-mobile" : ""}`}>
         <div className={`studio-column studio-detail${mobile ? " studio-column-mobile" : ""}`}>
           <button type="button" className="studio-back" onClick={() => navigate("/studio")}>
@@ -233,7 +234,7 @@ function StudioDetail({ video, mobile }: { video: StudioVideo; mobile: boolean }
               <p className="studio-description">{video.description}</p>
               <div className="studio-share">
                 <p className="studio-share-label">Share link</p>
-                <CopyShareLink copied={copied} url={shareDisplay(video.slug)} onCopy={copy} />
+                <CopyShareLink copied={copied} url={shareUrl(video.slug)} onCopy={copy} />
                 <p className="studio-share-hint">Viewers who open this link watch this video with the camera choice.</p>
               </div>
               <Link className="studio-preview-viewer" to={`/watch/${video.slug}`}>

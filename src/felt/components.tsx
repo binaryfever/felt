@@ -190,6 +190,11 @@ export function FeltHeader({
                   )}
                 </>
               )}
+              {layout === "mobile" && onViewAsViewer && (
+                <button type="button" className="felt-header-link" onClick={onViewAsViewer}>
+                  View as viewer
+                </button>
+              )}
               {showUpload && (
                 <FeltButton
                   label="Upload"
