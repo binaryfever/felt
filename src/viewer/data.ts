@@ -1,7 +1,6 @@
 import { DEMO_MOMENTS, DEMO_VIDEO_DURATION } from "../felt/demoVideo";
 
 export const DEMO_VIDEO_ID = "sunday-morning";
-export const NEXT_VIDEO_ID = "golden-hour";
 
 export const CREATOR = {
   name: "Clara Osei",
@@ -13,13 +12,6 @@ export const DEMO_VIDEO = {
   title: "Sunday Morning, Unedited",
   creator: CREATOR.name,
   duration: DEMO_VIDEO_DURATION,
-};
-
-export const NEXT_VIDEO = {
-  id: NEXT_VIDEO_ID,
-  title: "Golden Hour, Last Light",
-  meta: "Clara Osei · 2:38",
-  duration: "2:38",
 };
 
 export const FIGMA_MOMENTS = DEMO_MOMENTS;
