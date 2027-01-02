@@ -31,6 +31,9 @@ export function Summary({
   onShared: () => void;
 }) {
   const detectionOff = session.detection === "off";
+  const hasSmiles = !detectionOff && session.smileCount > 0;
+  // "No smiles this time" is proposed copy, pending approval.
+  const heading = detectionOff ? "You watched this" : hasSmiles ? "You felt this" : "No smiles this time";
 
   return (
     <div className="viewer-page">
@@ -44,7 +47,7 @@ export function Summary({
       <main className="viewer-summary">
         <div className="viewer-summary-inner">
           <div className="viewer-summary-title">
-            <h1>{detectionOff ? "You watched this" : "You felt this"}</h1>
+            <h1>{heading}</h1>
             <p>
               {videoTitle(session.videoId)} · {DEMO_VIDEO.creator}
             </p>
@@ -64,18 +67,20 @@ export function Summary({
                 count={formatSmileCount(session.smileCount)}
                 detail={formatSmileSeconds(session.totalSmileDurationMs)}
               />
-              <div className="viewer-moments">
-                {session.moments.map((moment, index) => (
-                  <MomentRow
-                    key={`${moment.time}-${index}`}
-                    src={moment.src}
-                    time={moment.time}
-                    label={moment.label}
-                    duration={moment.duration}
-                    first={index === 0}
-                  />
-                ))}
-              </div>
+              {hasSmiles && (
+                <div className="viewer-moments">
+                  {session.moments.map((moment, index) => (
+                    <MomentRow
+                      key={`${moment.time}-${index}`}
+                      src={moment.src}
+                      time={moment.time}
+                      label={moment.label}
+                      duration={moment.duration}
+                      first={index === 0}
+                    />
+                  ))}
+                </div>
+              )}
             </>
           )}
           {/* No Up next section: demo.mp4 is the only footage, so any other video would replay it. */}
@@ -84,9 +89,9 @@ export function Summary({
             <FeltButton label="Done for now" style="text" onClick={onDone} />
           </div>
           <div className="viewer-summary-privacy">
-            {!detectionOff && <p>These smiles were shared with Clara Osei, without your name.</p>}
+            {hasSmiles && <p>These smiles were shared with Clara Osei, without your name.</p>}
             <button type="button" onClick={onShared}>
-              {detectionOff ? "What Felt reads and shares" : "What is shared"}
+              {hasSmiles ? "What is shared" : "What Felt reads and shares"}
             </button>
           </div>
         </div>
