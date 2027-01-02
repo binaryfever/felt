@@ -120,8 +120,8 @@
 
 .viewer-watch-top-scrim {
   top: 0;
-  height: 160px;
-  background: linear-gradient(to bottom, var(--overlay-video-top), transparent);
+  height: 280px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent);
 }
 
 .viewer-watch-bottom-scrim {
@@ -438,6 +438,10 @@
 
   .viewer-landing-actions {
     padding-top: 6px;
+  }
+
+  .viewer-watch-top-scrim {
+    height: 200px;
   }
 
   .viewer-watch-feedback {

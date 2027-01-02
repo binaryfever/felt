@@ -8,6 +8,12 @@ import {
   WatchFeedback,
 } from "../felt/components";
 import {
+  DEMO_MOMENT_STILLS,
+  DEMO_VIDEO_DURATION_SECONDS,
+  DEMO_VIDEO_POSTER,
+  DEMO_VIDEO_SRC,
+} from "../felt/demoVideo";
+import {
   CREATOR,
   DEMO_VIDEO_ID,
   asset,
@@ -38,8 +44,8 @@ export function Watch({
   const videoRef = useRef<HTMLVideoElement>(null);
   const framesRef = useRef<string[]>([]);
   const endedRef = useRef(false);
-  const [elapsed, setElapsed] = useState(previewFigma ? 8 : 0);
-  const [duration, setDuration] = useState(17);
+  const [elapsed, setElapsed] = useState(0);
+  const [duration, setDuration] = useState(DEMO_VIDEO_DURATION_SECONDS);
   const [showControls, setShowControls] = useState(true);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -71,7 +77,7 @@ export function Watch({
       time: formatClock(event.videoTime),
       label: "You smiled",
       duration: `${Math.max(1, Math.round(event.durationMs / 1000))}s`,
-      src: framesRef.current[index] || asset("moments/0-04.png"),
+      src: framesRef.current[index] || DEMO_MOMENT_STILLS[0],
     }));
     saveSession({
       videoId,
@@ -103,16 +109,17 @@ export function Watch({
     const video = videoRef.current;
     if (!video) return;
     const onTime = () => setElapsed(video.currentTime);
-    const onMeta = () => setDuration(video.duration || 17);
+    const onMeta = () => setDuration(video.duration || DEMO_VIDEO_DURATION_SECONDS);
     const onEnded = () => finish();
     video.addEventListener("timeupdate", onTime);
     video.addEventListener("loadedmetadata", onMeta);
     video.addEventListener("ended", onEnded);
     if (previewFigma) {
       const seek = () => {
-        video.currentTime = 8;
+        video.currentTime = Math.min(2.4, Math.max(0, (video.duration || DEMO_VIDEO_DURATION_SECONDS) - 0.1));
         video.pause();
-        setElapsed(8);
+        setElapsed(video.currentTime);
+        setDuration(video.duration || DEMO_VIDEO_DURATION_SECONDS);
       };
       if (video.readyState >= 1) seek();
       else video.addEventListener("loadedmetadata", seek, { once: true });
@@ -157,7 +164,8 @@ export function Watch({
     <div className="viewer-watch">
       <video
         ref={videoRef}
-        src={asset("demo.mp4")}
+        src={DEMO_VIDEO_SRC}
+        poster={DEMO_VIDEO_POSTER}
         playsInline
         muted
         autoPlay={!previewFigma}
@@ -187,9 +195,9 @@ export function Watch({
         <div className="viewer-watch-bottom">
           <CreatorRow src={asset("preview/avatar.png")} tone="on-video" />
           <div className="viewer-watch-progress">
-            <span>{formatClock(previewFigma ? 8 : elapsed)}</span>
+            <span>{formatClock(elapsed)}</span>
             <div className="viewer-watch-seek" onClick={seek}>
-              <ProgressBar value={previewFigma ? 8 / 17 : progress} tone="on-video" />
+              <ProgressBar value={progress} tone="on-video" />
             </div>
             <span>{formatClock(duration)}</span>
             <button type="button" className="viewer-watch-skip" onClick={finish}>

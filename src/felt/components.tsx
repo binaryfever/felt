@@ -414,7 +414,7 @@ export function StudioVideoRow({
     <div className={`felt-studio-row felt-studio-${layout}`}>
       <div className="felt-studio-thumb">
         <img src={src} alt="" />
-        <DurationBadge duration="0:17" />
+        <DurationBadge duration="0:05" />
       </div>
       <div className="felt-studio-info">
         <div className="felt-studio-title">{title}</div>

@@ -1,3 +1,5 @@
+import { DEMO_MOMENTS, DEMO_VIDEO_DURATION } from "../felt/demoVideo";
+
 export const DEMO_VIDEO_ID = "sunday-morning";
 export const NEXT_VIDEO_ID = "golden-hour";
 
@@ -10,7 +12,7 @@ export const DEMO_VIDEO = {
   id: DEMO_VIDEO_ID,
   title: "Sunday Morning, Unedited",
   creator: CREATOR.name,
-  duration: "0:17",
+  duration: DEMO_VIDEO_DURATION,
 };
 
 export const NEXT_VIDEO = {
@@ -20,11 +22,7 @@ export const NEXT_VIDEO = {
   duration: "2:38",
 };
 
-export const FIGMA_MOMENTS = [
-  { time: "0:04", label: "Puppy spots the mirror", duration: "4s", src: "moments/0-04.png" },
-  { time: "0:09", label: "First pounce at the reflection", duration: "2s", src: "moments/0-09.png" },
-  { time: "0:13", label: "The sideways tumble", duration: "4s", src: "moments/0-13.png" },
-];
+export const FIGMA_MOMENTS = DEMO_MOMENTS;
 
 export type ViewerMoment = {
   time: string;
@@ -78,7 +76,6 @@ export function figmaSession(): ViewerSession {
     totalSmileDurationMs: 10000,
     moments: FIGMA_MOMENTS.map((moment) => ({
       ...moment,
-      src: asset(moment.src),
     })),
   };
 }
