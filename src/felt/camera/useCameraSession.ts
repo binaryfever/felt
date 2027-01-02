@@ -7,6 +7,7 @@ const MODEL_URL = `${import.meta.env.BASE_URL}models`;
 const SMILE_THRESHOLD = 0.45;
 const DETECTION_INTERVAL_MS = 300;
 const MODEL_LOAD_MS = 20000;
+const NO_FACE_MS = 3000;
 
 async function loadFaceModels() {
   const load = () =>
@@ -79,6 +80,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
   const [modelsReady, setModelsReady] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [isSmiling, setIsSmiling] = useState(false);
+  const [faceMissing, setFaceMissing] = useState(false);
   const [moments, setMoments] = useState<SmileMoment[]>([]);
   const [totalSmileDurationMs, setTotalSmileDurationMs] = useState(0);
 
@@ -97,6 +99,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
   const totalDurationRef = useRef(0);
   const momentsRef = useRef<SmileMoment[]>([]);
   const lastSmilingRef = useRef(false);
+  const lastFaceAtRef = useRef(0);
 
   // Bumping the id also cancels any camera request still in flight.
   const stopTracks = useCallback(() => {
@@ -119,6 +122,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
     loopRunningRef.current = false;
     lastSmilingRef.current = false;
     setIsSmiling(false);
+    setFaceMissing(false);
   }, []);
 
   const watchTime = useCallback(() => {
@@ -185,6 +189,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
   const runDetectionLoop = useCallback(() => {
     if (loopRunningRef.current) return;
     loopRunningRef.current = true;
+    lastFaceAtRef.current = Date.now();
     const detect = async () => {
       if (cancelledRef.current || !detectionEnabledRef.current || !webcamElRef.current) {
         loopRunningRef.current = false;
@@ -207,6 +212,10 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
           loopRunningRef.current = false;
           return;
         }
+
+        // Judged only on a finished detection, so a slow first pass isn't read as a missing face.
+        if (result) lastFaceAtRef.current = Date.now();
+        setFaceMissing(Date.now() - lastFaceAtRef.current >= NO_FACE_MS);
 
         if (result) {
           const happy = result.expressions.happy ?? 0;
@@ -385,6 +394,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
       modelsReady,
       cameraActive,
       isSmiling,
+      faceMissing,
       moments,
       smileCount: moments.length + (isSmiling ? 1 : 0),
       totalSmileDurationMs,
@@ -400,6 +410,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
       modelsReady,
       cameraActive,
       isSmiling,
+      faceMissing,
       moments,
       totalSmileDurationMs,
       requestCamera,

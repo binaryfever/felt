@@ -150,10 +150,70 @@
   pointer-events: none;
 }
 
+/* While the camera is on, only the controls around the pill fade. */
+.viewer-watch-chrome.is-faded {
+  pointer-events: none;
+}
+
+.viewer-watch-chrome.is-faded > .viewer-watch-top > .felt-header,
+.viewer-watch-chrome.is-faded > .viewer-watch-bottom {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.viewer-watch-chrome.is-faded .viewer-camera-pill {
+  pointer-events: auto;
+}
+
 .viewer-watch-feedback {
   display: flex;
   justify-content: flex-end;
   padding: 8px 32px 0;
+}
+
+.viewer-camera-pill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  outline: none;
+}
+
+.viewer-camera-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 4px;
+  border-radius: var(--radius-card);
+  background: var(--overlay-pill);
+}
+
+.viewer-camera-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.viewer-camera-menu button:hover {
+  background: var(--color-surface-2);
+}
+
+.viewer-camera-pill button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 .viewer-watch-bottom {
