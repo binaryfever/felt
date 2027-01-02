@@ -203,6 +203,7 @@ export default function Preview() {
           <WatchFeedback state="smiling" />
           <WatchFeedback state="no-face" count="0 smiles" />
           <WatchFeedback state="off" />
+          <WatchFeedback state="off" onTurnOn={() => {}} />
         </div>
       </Pair>
 
@@ -223,9 +224,10 @@ export default function Preview() {
 
       <Pair title="Camera Fallback" figma="camera-fallback.png">
         <div style={{ display: "grid", gap: 12 }}>
-          <CameraFallbackBanner />
           <CameraFallbackBanner reason="denied" />
-          <CameraFallbackBanner reason="unavailable" />
+          <CameraFallbackBanner reason="missing" />
+          <CameraFallbackBanner reason="busy" />
+          <CameraFallbackBanner reason="models" />
         </div>
       </Pair>
 

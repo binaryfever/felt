@@ -14,10 +14,12 @@ export function CameraPill({
   state,
   count,
   onTurnOff,
+  onTurnOn,
 }: {
   state: CameraStatus;
   count?: string;
   onTurnOff?: () => void;
+  onTurnOn?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -66,6 +68,13 @@ export function CameraPill({
         expanded={expanded}
         controls={expanded ? menuId : undefined}
         buttonRef={buttonRef}
+        onTurnOn={
+          onTurnOn &&
+          (() => {
+            rootRef.current?.focus({ preventScroll: true });
+            onTurnOn();
+          })
+        }
       />
       {expanded && (
         <div id={menuId} className="viewer-camera-menu">

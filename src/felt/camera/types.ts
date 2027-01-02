@@ -1,4 +1,4 @@
-export type FallbackReason = "not-now" | "denied" | "unavailable";
+export type FallbackReason = "denied" | "missing" | "busy" | "models";
 
 export type SmileMoment = {
   videoTime: number;

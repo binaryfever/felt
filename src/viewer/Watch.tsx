@@ -224,6 +224,7 @@ function CameraWatch({
     return (
       <VideoErrorScreen
         layout={props.layout}
+        cameraWasOn={state.cameraWasOn}
         onHome={props.onHome}
         onWatch={props.onWatch}
         onPrivacy={props.onPrivacy}
@@ -424,20 +425,20 @@ function WatchPlayer({
               state={feedbackState}
               count={showCount && feedbackState !== "loading" ? formatSmileCount(smileCount) : undefined}
               onTurnOff={cameraLive ? camera?.onTurnOffCamera : undefined}
+              onTurnOn={feedbackState === "off" && !fallback ? camera?.onTurnOnCamera : undefined}
             />
           </div>
+        </div>
+        <div className="viewer-watch-bottom">
           {fallback && (
             <div className="felt-watch-fallback-row">
               <CameraFallbackBanner
                 reason={fallback.reason}
-                turnOnLabel={layout === "mobile" ? "Turn on" : "Turn on camera"}
-                onTurnOn={camera?.onTurnOnCamera}
+                onRetry={camera?.onTurnOnCamera}
                 onDismiss={camera?.onDismissFallback}
               />
             </div>
           )}
-        </div>
-        <div className="viewer-watch-bottom">
           <CreatorRow src={asset("preview/avatar.png")} tone="on-video" />
           <div className="viewer-watch-progress">
             <span>{formatClock(elapsed)}</span>
