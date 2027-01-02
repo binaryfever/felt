@@ -21,6 +21,7 @@ export function FeltButton({
   disabled,
   onClick,
   type = "button",
+  className,
 }: {
   label: string;
   style?: "primary" | "secondary" | "text";
@@ -28,11 +29,12 @@ export function FeltButton({
   disabled?: boolean;
   onClick?: () => void;
   type?: "button" | "submit";
+  className?: string;
 }) {
   return (
     <button
       type={type}
-      className={`felt-btn felt-btn-${style} felt-btn-${size === "large" ? "lg" : "sm"}`}
+      className={`felt-btn felt-btn-${style} felt-btn-${size === "large" ? "lg" : "sm"}${className ? ` ${className}` : ""}`}
       disabled={disabled}
       onClick={onClick}
     >
@@ -94,31 +96,60 @@ export function FeltHeader({
   tone = "light",
   page = "default",
   avatarSrc,
+  current,
+  onLogoClick,
+  onWatch,
+  onPrivacy,
+  onMenu,
 }: {
   layout?: "desktop" | "mobile";
   space?: "viewer" | "studio";
   tone?: "light" | "on-video";
   page?: "default" | "upload";
   avatarSrc?: string;
+  current?: "watch" | "privacy";
+  onLogoClick?: () => void;
+  onWatch?: () => void;
+  onPrivacy?: () => void;
+  onMenu?: () => void;
 }) {
   const logoColor = tone === "on-video" ? "white" : "primary";
   const logoHeight = layout === "desktop" ? 56 : 48;
+  const logo = <FeltLogo color={logoColor} height={logoHeight} />;
   return (
     <header
       className={`felt-header felt-header-${layout}${tone === "on-video" ? " felt-header-on-video" : ""}`}
     >
       <div className="felt-header-brand">
-        <FeltLogo color={logoColor} height={logoHeight} />
+        {onLogoClick ? (
+          <button type="button" className="felt-header-logo" onClick={onLogoClick} aria-label="Home">
+            {logo}
+          </button>
+        ) : (
+          logo
+        )}
         {space === "studio" && <span className="felt-header-studio-label">Studio</span>}
       </div>
       {layout === "mobile" && space === "viewer" ? (
-        <FeltIconButton icon="menu" tone={tone} label="Open menu" />
+        <FeltIconButton icon="menu" tone={tone} label="Open menu" onClick={onMenu} />
       ) : (
         <nav className="felt-header-nav">
           {space === "viewer" ? (
             <>
-              <span>Watch</span>
-              <span>Privacy</span>
+              {onWatch ? (
+                <button type="button" className={current === "watch" ? "felt-header-current" : undefined} onClick={onWatch}>
+                  Watch
+                </button>
+              ) : (
+                <span>Watch</span>
+              )}
+              {onPrivacy ? (
+                <button type="button" className={current === "privacy" ? "felt-header-current" : undefined} onClick={onPrivacy}>
+                  Privacy
+                </button>
+              ) : (
+                <span>Privacy</span>
+              )}
             </>
           ) : (
             <>
@@ -372,7 +403,7 @@ export function StudioVideoRow({
     <div className={`felt-studio-row felt-studio-${layout}`}>
       <div className="felt-studio-thumb">
         <img src={src} alt="" />
-        <DurationBadge duration="0:17" />
+        <DurationBadge duration="0:05" />
       </div>
       <div className="felt-studio-info">
         <div className="felt-studio-title">{title}</div>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { feltTokens } from "./tokens";
 import { FeltLogo } from "./Logo";
+import { DEMO_MOMENT_STILLS, DEMO_VIDEO_DURATION, DEMO_VIDEO_POSTER } from "./demoVideo";
 import {
   Annotation,
   CameraDot,
@@ -113,7 +114,7 @@ export default function Preview() {
       </Pair>
 
       <Pair title="Moment Row" figma="moment-row.png">
-        <MomentRow src={`${base}preview/moment.png`} />
+        <MomentRow src={DEMO_MOMENT_STILLS[0]} time="0:04" label="They lock eyes" duration="4s" />
       </Pair>
 
       <Pair title="Video Card Row" figma="video-card-row.png">
@@ -121,8 +122,8 @@ export default function Preview() {
       </Pair>
 
       <Pair title="Studio Video Row" figma="studio-video-row.png">
-        <StudioVideoRow src={`${base}preview/studio-thumb.png`} />
-        <StudioVideoRow src={`${base}preview/studio-thumb.png`} layout="mobile" />
+        <StudioVideoRow src={DEMO_VIDEO_POSTER} />
+        <StudioVideoRow src={DEMO_VIDEO_POSTER} layout="mobile" />
       </Pair>
 
       <Pair title="Stat Tile" figma="stat-tile.png">
@@ -254,7 +255,7 @@ export default function Preview() {
       <h2>Photo blob</h2>
       <PhotoBlob src={`${base}preview/thumb.png`} />
       <Annotation />
-      <DurationBadge duration="0:17" />
+      <DurationBadge duration={DEMO_VIDEO_DURATION} />
       <ProgressBar />
     </div>
   );
