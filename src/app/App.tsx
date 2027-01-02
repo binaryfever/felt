@@ -2,11 +2,49 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import svgPaths from "../imports/svg-tndr1lml7l";
 import { useFaceDetection } from "./hooks/useFaceDetection";
 import type { SmileData, SmileEvent } from "./hooks/useFaceDetection";
+import {
+  DEMO_CREATOR_AVATAR,
+  DEMO_MOMENTS,
+  DEMO_NEXT_THUMB,
+  DEMO_VIDEO_DURATION,
+  DEMO_VIDEO_POSTER,
+  DEMO_VIDEO_SRC,
+} from "../felt/demoVideo";
+import {
+  CreatorRow,
+  FeltButton,
+  FeltHeader,
+  MomentRow,
+  ProgressBar,
+  SmileCount,
+  VideoCard,
+  WatchFeedback,
+} from "../felt/components";
+import { ArrowRight } from "lucide-react";
 
-const VIDEO_ID = "3042473-hd_1920_1080_30fps";
-const VIDEO_URL = `${import.meta.env.BASE_URL}demo.mp4`;
+const VIDEO_ID = "sunday-morning";
+const VIDEO_URL = DEMO_VIDEO_SRC;
+const FELT_MOMENTS = DEMO_MOMENTS;
 
-type Screen = "login" | "video" | "summary" | "closure" | "creator";
+type Screen = "login" | "video" | "summary" | "privacy" | "closure" | "creator";
+type Layout = "desktop" | "mobile";
+
+function useLayout(): Layout {
+  const [layout, setLayout] = useState<Layout>(() =>
+    typeof window !== "undefined" && window.innerWidth < 800 ? "mobile" : "desktop",
+  );
+  useEffect(() => {
+    const onResize = () => setLayout(window.innerWidth < 800 ? "mobile" : "desktop");
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return layout;
+}
+
+function previewMode() {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("preview");
+}
 type CameraAccess = "prompt" | "granted" | "denied" | "unavailable";
 
 interface SmileSession {
@@ -563,7 +601,25 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
 }
 
 // ─── Video Player Screen ─────────────────────────────────────────────
-function VideoScreen({ detectSmiles, onEnd, onSkip, onLogoClick }: { detectSmiles: boolean; onEnd: (data: SmileData, frames: string[]) => void; onSkip: (data: SmileData, frames: string[]) => void; onLogoClick: () => void }) {
+function VideoScreen({
+  detectSmiles,
+  onEnd,
+  onSkip,
+  onLogoClick,
+  onWatch,
+  onPrivacy,
+  layout,
+  previewFigma,
+}: {
+  detectSmiles: boolean;
+  onEnd: (data: SmileData, frames: string[]) => void;
+  onSkip: (data: SmileData, frames: string[]) => void;
+  onLogoClick: () => void;
+  onWatch: () => void;
+  onPrivacy: () => void;
+  layout: Layout;
+  previewFigma: boolean;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const endedRef = useRef(false);
   const [elapsed, setElapsed] = useState(0);
@@ -655,8 +711,10 @@ function VideoScreen({ detectSmiles, onEnd, onSkip, onLogoClick }: { detectSmile
   const resetControlsTimer = useCallback(() => {
     setShowControls(true);
     if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
-    controlsTimerRef.current = setTimeout(() => setShowControls(false), 2000);
-  }, []);
+    if (!previewFigma) {
+      controlsTimerRef.current = setTimeout(() => setShowControls(false), 2000);
+    }
+  }, [previewFigma]);
 
   useEffect(() => {
     const onMove = () => resetControlsTimer();
@@ -679,19 +737,30 @@ function VideoScreen({ detectSmiles, onEnd, onSkip, onLogoClick }: { detectSmile
     const onTimeUpdate = () => setElapsed(Math.floor(video.currentTime));
     const onLoadedMetadata = () => setDuration(Math.floor(video.duration));
     const onEnded = () => {
+      if (previewFigma) return;
       if (!endedRef.current) { endedRef.current = true; finishSession(onEnd); }
     };
     video.addEventListener("timeupdate", onTimeUpdate);
     video.addEventListener("loadedmetadata", onLoadedMetadata);
     video.addEventListener("ended", onEnded);
+    if (previewFigma) {
+      const seek = () => {
+        video.currentTime = Math.min(2.4, Math.max(0, (video.duration || 5) - 0.1));
+        video.pause();
+        setElapsed(video.currentTime);
+        setDuration(video.duration || 5);
+      };
+      if (video.readyState >= 1) seek();
+      else video.addEventListener("loadedmetadata", seek, { once: true });
+    }
     return () => {
       video.removeEventListener("timeupdate", onTimeUpdate);
       video.removeEventListener("loadedmetadata", onLoadedMetadata);
       video.removeEventListener("ended", onEnded);
     };
-  }, [onEnd]);
+  }, [onEnd, previewFigma]);
 
-  const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, "0")}`;
 
   // ── Seek on progress bar click ────────────────────────────────
   const handleSeek = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
@@ -701,195 +770,67 @@ function VideoScreen({ detectSmiles, onEnd, onSkip, onLogoClick }: { detectSmile
     video.currentTime = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * duration;
   }, [duration]);
 
-  const progress = duration > 0 ? (elapsed / duration) * 100 : 0;
-  const dotColor = isSmiling ? "#f2ede6" : "#e8a87c";
-  const dotShadow = isSmiling ? "0 0 8px 3px rgba(242,237,230,0.5)" : "none";
-  const statusLabel = !detectSmiles ? "detection off" : faceStatus === "loading" ? "loading…" : faceStatus === "error" ? "detection off" : isSmiling ? "you're smiling" : "reading your face";
+  const smiling = previewFigma || isSmiling;
+  const smileCount = previewFigma ? 2 : smileEvents.length + (isSmiling ? 1 : 0);
+  const feedbackState = previewFigma
+    ? "smiling"
+    : !detectSmiles || faceStatus === "error"
+      ? "off"
+      : faceStatus === "loading"
+        ? "reading"
+        : smiling
+          ? "smiling"
+          : "reading";
+  const countLabel = `${smileCount} ${smileCount === 1 ? "smile" : "smiles"}`;
+  const progressValue = duration > 0 ? Math.min(1, elapsed / duration) : 0;
+  const shownElapsed = previewFigma ? elapsed : elapsed;
+  const shownDuration = previewFigma ? duration || 5 : duration;
 
   return (
-    <div className="fixed inset-0 overflow-hidden" style={{ background: "#0a0a0a" }}>
-      {/* Fullscreen video */}
+    <div className="viewer-watch felt-root">
       <video
         ref={videoRef}
         src={VIDEO_URL}
+        poster={DEMO_VIDEO_POSTER}
         crossOrigin="anonymous"
-        autoPlay
+        autoPlay={!previewFigma}
         playsInline
         muted
-        className="absolute inset-0 w-full h-full object-cover z-0"
+        className="felt-demo-video viewer-watch-video"
+        onClick={togglePlayPause}
       />
-
-      {/* Subtle overall darken */}
-      <div className="absolute inset-0 z-[1] pointer-events-none" style={{ background: "rgba(0,0,0,0.15)" }} />
-      {/* Top gradient — header legibility */}
-      <div className="absolute top-0 left-0 right-0 z-[1] pointer-events-none" style={{ height: 160, background: "linear-gradient(to bottom, rgba(0,0,0,0.75) 0%, transparent 100%)", opacity: showControls ? 1 : 0, transition: "opacity 0.5s ease" }} />
-      {/* Bottom gradient — control bar legibility */}
-      <div className="absolute bottom-0 left-0 right-0 z-[1] pointer-events-none" style={{ height: 220, background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 45%, transparent 100%)", opacity: showControls ? 1 : 0, transition: "opacity 0.5s ease" }} />
-
-      <div className="absolute inset-0 z-[2]">
-        {/* Click-to-play/pause — covers full video area */}
-        <div
-          className="absolute inset-0 cursor-pointer"
-          onClick={togglePlayPause}
-        />
-
-        {/* Center play/pause feedback icon */}
-        <div
-          className="absolute inset-0 flex items-center justify-center pointer-events-none"
-          style={{ opacity: showCenterIcon ? 1 : 0, transition: "opacity 0.25s ease" }}
-        >
-          <div
-            className="flex items-center justify-center rounded-full"
-            style={{ width: 72, height: 72, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.12)" }}
-          >
-            {isPlaying ? (
-              <div className="flex gap-[5px]">
-                <div style={{ width: 4, height: 18, background: "#f2ede6", borderRadius: 2 }} />
-                <div style={{ width: 4, height: 18, background: "#f2ede6", borderRadius: 2 }} />
-              </div>
-            ) : (
-              <svg width="18" height="20" viewBox="0 0 18 20" fill="none" style={{ marginLeft: 3 }}>
-                <path d="M1.5 1.5L16.5 10L1.5 18.5V1.5Z" fill="#f2ede6" />
-              </svg>
-            )}
+      <div className="viewer-watch-top-scrim" />
+      <div className="viewer-watch-bottom-scrim" />
+      <div className={`viewer-watch-chrome${showControls || previewFigma ? "" : " is-hidden"}`}>
+        <div className="viewer-watch-top">
+          <FeltHeader
+            layout={layout}
+            tone="on-video"
+            current="watch"
+            onLogoClick={onLogoClick}
+            onWatch={onWatch}
+            onPrivacy={onPrivacy}
+            onMenu={onLogoClick}
+          />
+          <div className="viewer-watch-feedback">
+            <WatchFeedback state={feedbackState === "reading" && faceStatus === "loading" ? "reading" : feedbackState} count={countLabel} />
           </div>
         </div>
-
-        {/* Top-left: felt logo */}
-        <div style={{ opacity: showControls ? 1 : 0, transition: "opacity 0.5s ease" }}>
-          <FeltLogo onClick={onLogoClick} />
-        </div>
-
-        {/* Top-right: face detection status pill */}
-        <div className="absolute top-5 right-5 flex flex-col items-end gap-2" style={{ opacity: showControls ? 1 : 0, transition: "opacity 0.5s ease" }}>
-          <div
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full"
-            style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.08)" }}
-          >
-            <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, fontSize: 11, letterSpacing: "0.15px", color: isSmiling ? "rgba(242,237,230,0.95)" : "rgba(242,237,230,0.52)", transition: "color 0.4s" }}>
-              {statusLabel}
-            </span>
-            <span
-              className="inline-block rounded-full shrink-0 transition-all duration-300"
-              style={{ width: 7, height: 7, background: dotColor, boxShadow: dotShadow, animation: isSmiling ? "ping-soft 1s ease-in-out infinite" : "none" }}
-            />
-          </div>
-          {detectSmiles && faceStatus === "ready" && (
-            <div
-              className="px-3 py-1.5 rounded-full"
-              style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.06)", width: 96 }}
-            >
-              <div className="w-full rounded-full overflow-hidden" style={{ height: 2, background: "rgba(255,255,255,0.12)" }}>
-                <div
-                  className="h-full rounded-full transition-all duration-200"
-                  style={{ width: `${Math.round(smileConfidence * 100)}%`, background: smileConfidence >= 0.65 ? "#f2ede6" : "#e8a87c", marginLeft: "auto" }}
-                />
-              </div>
+        <div className="viewer-watch-bottom">
+          <CreatorRow src={DEMO_CREATOR_AVATAR} tone="on-video" />
+          <div className="viewer-watch-progress">
+            <span>{formatTime(shownElapsed)}</span>
+            <div className="viewer-watch-seek" onClick={handleSeek}>
+              <ProgressBar value={progressValue} tone="on-video" />
             </div>
-          )}
-        </div>
-
-        {/* Top-center: smile count badge */}
-        {smileEvents.length > 0 && (
-          <div
-            className="absolute top-5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full"
-            style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(12px)", border: "1px solid rgba(232,168,124,0.35)", opacity: showControls ? 1 : 0, transition: "opacity 0.5s ease" }}
-          >
-            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#e8a87c" }}>
-              {smileEvents.length} {smileEvents.length === 1 ? "smile" : "smiles"} felt
-            </span>
-          </div>
-        )}
-
-        {/* "You smiled" toast — floats above control bar */}
-        <div
-          className="absolute left-1/2 pointer-events-none"
-          style={{
-            bottom: 120,
-            transform: `translateX(-50%) translateY(${smileFlash ? 0 : 6}px)`,
-            opacity: smileFlash ? 1 : 0,
-            transition: "opacity 0.35s ease, transform 0.35s ease",
-          }}
-        >
-          <div
-            className="px-4 py-2 rounded-full whitespace-nowrap"
-            style={{ background: "rgba(232,168,124,0.18)", border: "1px solid rgba(232,168,124,0.4)", backdropFilter: "blur(12px)" }}
-          >
-            <p style={{ fontFamily: "'Playfair Display', serif", fontStyle: "italic", fontSize: 13, color: "rgba(242,237,230,0.95)" }}>
-              you smiled
-            </p>
-          </div>
-        </div>
-
-        {/* ── Bottom overlay: creator info + skip (fades with controls) ── */}
-        <div
-          className="absolute bottom-0 left-0 right-0 px-6 pb-10 pointer-events-none"
-          style={{ opacity: showControls ? 1 : 0, transition: "opacity 0.5s ease" }}
-        >
-          <div className="flex items-center justify-between pointer-events-auto">
-            <div className="flex items-center gap-2.5">
-              <div className="rounded-full overflow-hidden shrink-0" style={{ width: 34, height: 34, border: "1px solid rgba(242,237,230,0.2)" }}>
-                <img
-                  src="https://images.unsplash.com/photo-1556584129-16cf35d71100?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwb3J0cmFpdCUyMHdvbWFuJTIwZmlsbW1ha2VyJTIwY3JlYXRvcnxlbnwxfHx8fDE3NzIzMzE1NzV8MA&ixlib=rb-4.1.0&q=80&w=1080"
-                  alt="Clara Osei"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 500, fontSize: 13, color: "rgba(242,237,230,0.92)", lineHeight: 1 }}>
-                  Clara Osei
-                </p>
-                <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "rgba(242,237,230,0.42)", lineHeight: 1 }}>
-                  @claraosei
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => finishSession(onSkip)}
-              className="transition-opacity hover:opacity-100"
-              style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, fontSize: 12, color: "rgba(242,237,230,0.52)", letterSpacing: "0.3px" }}
-            >
-              skip →
+            <span>{formatTime(shownDuration)}</span>
+            <button type="button" className="viewer-watch-skip" onClick={() => finishSession(onSkip)}>
+              Skip
+              <ArrowRight size={16} strokeWidth={2} />
             </button>
           </div>
         </div>
-
-        {/* ── Minimal progress bar at very bottom (fades with controls) ── */}
-        <div
-          className="absolute bottom-0 left-0 right-0 z-[3]"
-          style={{ opacity: showControls ? 1 : 0, transition: "opacity 0.5s ease" }}
-        >
-          {/* Time labels */}
-          <div className="flex items-center justify-between px-3 pb-1.5">
-            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "rgba(255,255,255,0.5)" }}>
-              {formatTime(elapsed)}
-            </span>
-            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "rgba(255,255,255,0.35)" }}>
-              {formatTime(duration)}
-            </span>
-          </div>
-          {/* Thin seekable bar */}
-          <div
-            className="w-full cursor-pointer"
-            style={{ height: 12, display: "flex", alignItems: "flex-end" }}
-            onClick={handleSeek}
-          >
-            <div className="w-full relative" style={{ height: 2, background: "rgba(255,255,255,0.15)" }}>
-              <div
-                className="absolute top-0 left-0 h-full"
-                style={{ width: `${progress}%`, background: "rgba(255,255,255,0.55)", transition: "width 0.5s linear" }}
-              />
-            </div>
-          </div>
-        </div>
       </div>
-
-      <style>{`
-        @keyframes ping-soft {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.6; transform: scale(1.4); }
-        }
-      `}</style>
     </div>
   );
 }
@@ -908,151 +849,102 @@ function fmtVideoTime(secs: number) {
 }
 
 function SummaryScreen({
-  onWatchAgain, onNext, onDone, onLogoClick, smileData, smileFrames,
+  onWatchAgain, onNext, onDone, onLogoClick, onPrivacy, smileData, layout, previewFigma,
 }: {
   onWatchAgain: () => void;
   onNext: () => void;
   onDone: () => void;
   onLogoClick: () => void;
+  onPrivacy: () => void;
   smileData: SmileData | null;
-  smileFrames: string[];
+  layout: Layout;
+  previewFigma: boolean;
 }) {
-  const hasSmiles = smileData && smileData.smileCount > 0;
+  const smileCount = previewFigma || !smileData ? 3 : smileData.smileCount;
+  const smileMs = previewFigma || !smileData ? 10000 : smileData.totalSmileDurationMs;
+  const smileLabel = `${smileCount} ${smileCount === 1 ? "smile" : "smiles"}`;
+  const smileDetail = smileMs === 1000 ? "1 second of smiling" : `${Math.max(0, Math.round(smileMs / 1000))} seconds of smiling`;
 
   return (
-    <div
-      className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden"
-      style={{ background: "#0a0a0a" }}
-    >
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{ background: "radial-gradient(ellipse 80% 40% at 50% 50%, rgba(232,168,124,0.05) 0%, transparent 60%)" }}
+    <div className="viewer-page felt-root">
+      <FeltHeader
+        layout={layout}
+        onLogoClick={onLogoClick}
+        onWatch={onWatchAgain}
+        onPrivacy={onPrivacy}
+        onMenu={onLogoClick}
       />
-      <div className="absolute inset-0" style={{ background: "rgba(10,10,10,0.8)" }} />
-
-      <FeltLogo onClick={onLogoClick} />
-
-      <div className="relative z-10 flex flex-col items-center w-full max-w-[640px] px-8">
-        <h1
-          className="text-[#f2ede6] text-center mb-8"
-          style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, lineHeight: 1, fontSize: "clamp(42px, 10vw, 72px)", letterSpacing: "-0.025em" }}
-        >
-          You felt this
-        </h1>
-
-        {/* Real smile stats */}
-        {hasSmiles ? (
-          <>
-            <div className="flex flex-wrap justify-center gap-4 mb-7 w-full">
-              <div
-                className="flex flex-col items-center gap-1 px-8 py-4 rounded-[12px]"
-                style={{ background: "rgba(232,168,124,0.07)", border: "1px solid rgba(232,168,124,0.15)" }}
-              >
-                <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 30, color: "#e8a87c" }}>
-                  {smileData!.smileCount}
-                </p>
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, letterSpacing: "1.6px", color: "rgba(242,237,230,0.48)" }}>
-                  SMILES
-                </p>
-              </div>
-              <div
-                className="flex flex-col items-center gap-1 px-8 py-4 rounded-[12px]"
-                style={{ background: "rgba(232,168,124,0.07)", border: "1px solid rgba(232,168,124,0.15)" }}
-              >
-                <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 30, color: "#e8a87c" }}>
-                  {fmtDuration(smileData!.totalSmileDurationMs)}
-                </p>
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, letterSpacing: "1.6px", color: "rgba(242,237,230,0.48)" }}>
-                  SMILING
-                </p>
-              </div>
-            </div>
-
-            <div className="w-full mb-7 flex flex-col gap-3">
-              {smileData!.smileEvents.slice(0, 5).map((ev, i) => {
-                const frame = smileFrames[i];
-                return (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 px-3 py-3 rounded-[10px]"
-                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.04)" }}
-                  >
-                    {/* Thumbnail captured live at the exact smile moment */}
-                    {frame ? (
-                      <img
-                        src={frame}
-                        alt={`Smile at ${fmtVideoTime(ev.videoTime)}`}
-                        className="shrink-0 rounded-[6px] object-cover"
-                        style={{ width: 80, height: 45, border: "1px solid rgba(255,255,255,0.08)" }}
-                      />
-                    ) : (
-                      <div
-                        className="shrink-0 rounded-[6px] flex items-center justify-center"
-                        style={{ width: 80, height: 45, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}
-                      >
-                        <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: "rgba(242,237,230,0.38)" }}>
-                          {fmtVideoTime(ev.videoTime)}
-                        </span>
-                      </div>
-                    )}
-                    {/* Info */}
-                    <div className="flex flex-col gap-1 flex-1 min-w-0">
-                      <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, color: "#e8a87c" }}>
-                        {fmtVideoTime(ev.videoTime)}
-                      </span>
-                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontStyle: "italic", fontSize: 12, color: "rgba(242,237,230,0.52)" }}>
-                        you smiled
-                      </span>
-                    </div>
-                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "rgba(242,237,230,0.42)", flexShrink: 0 }}>
-                      {fmtDuration(ev.durationMs)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        ) : (
-          <p
-            className="mb-8 text-center text-[14px]"
-            style={{ fontFamily: "'DM Sans', sans-serif", fontStyle: "italic", color: "rgba(242,237,230,0.48)" }}
-          >
-            {smileData ? "No smiles detected this time." : "Watch a video to see your smile data."}
-          </p>
-        )}
-
-        <p
-          className="text-[14px] text-center mb-6 tracking-[0.35px]"
-          style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 400, color: "rgba(242,237,230,0.48)" }}
-        >
-          Your reactions are shared anonymously with the creator
-        </p>
-
-        <button
-          onClick={onNext}
-          className="w-full max-w-[381px] h-[50px] rounded-[12px] text-[#0a0a0a] text-[14px] transition-opacity hover:opacity-90 active:opacity-80 mb-4"
-          style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 500, background: "linear-gradient(180deg, #f0bb92 0%, #d4905e 100%)", boxShadow: "inset 0 1px 1px rgba(255,255,255,0.25), 0 0 12px rgba(232,168,124,0.3)" }}
-        >
-          Next
-        </button>
-        <div className="flex items-center gap-3 mb-6" style={{ fontFamily: "'DM Sans', sans-serif" }}>
-          <button
-            onClick={onWatchAgain}
-            className="text-[13px] transition-opacity hover:opacity-70 bg-transparent border-none cursor-pointer"
-            style={{ color: "rgba(242,237,230,0.4)", fontWeight: 400 }}
-          >
-            Watch again
-          </button>
-          <span className="text-[13px]" style={{ color: "rgba(242,237,230,0.25)" }}>·</span>
-          <button
-            onClick={onDone}
-            className="text-[13px] transition-opacity hover:opacity-70 bg-transparent border-none cursor-pointer"
-            style={{ color: "rgba(242,237,230,0.4)", fontWeight: 400 }}
-          >
-            Done for now
-          </button>
+      <main className="viewer-summary">
+        <div className="viewer-summary-inner">
+          <div className="viewer-summary-title">
+            <h1>You felt this</h1>
+            <p>Sunday Morning, Unedited · Clara Osei</p>
+          </div>
+          <SmileCount size="stat" count={smileLabel} detail={smileDetail} />
+          <div className="viewer-moments">
+            {FELT_MOMENTS.map((moment, index) => (
+              <MomentRow
+                key={moment.time}
+                src={moment.src}
+                time={moment.time}
+                label={moment.label}
+                duration={moment.duration}
+                first={index === 0}
+              />
+            ))}
+          </div>
+          <div className="viewer-up-next">
+            <p>Up next</p>
+            <VideoCard
+              src={DEMO_NEXT_THUMB}
+              title="Golden Hour, Last Light"
+              meta="Clara Osei · 2:38"
+              layout="row"
+            />
+            <FeltButton label="Next video" onClick={onNext} className="viewer-full-btn" />
+          </div>
+          <div className="viewer-summary-actions">
+            <FeltButton label="Watch again" style="text" onClick={onWatchAgain} />
+            <FeltButton label="Done for now" style="text" onClick={onDone} />
+          </div>
+          <div className="viewer-summary-privacy">
+            <p>These smiles were shared with Clara Osei, without your name.</p>
+            <button type="button" onClick={onPrivacy}>
+              What is shared
+            </button>
+          </div>
         </div>
-      </div>
+      </main>
+    </div>
+  );
+}
+
+function PrivacyScreen({
+  layout, onLogoClick, onWatch, onPrivacy, onBack,
+}: {
+  layout: Layout;
+  onLogoClick: () => void;
+  onWatch: () => void;
+  onPrivacy: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="viewer-page felt-root">
+      <FeltHeader
+        layout={layout}
+        current="privacy"
+        onLogoClick={onLogoClick}
+        onWatch={onWatch}
+        onPrivacy={onPrivacy}
+        onMenu={onLogoClick}
+      />
+      <main className="viewer-privacy">
+        <article className="viewer-privacy-article">
+          <h1>What is shared</h1>
+          <p>When you smiled, how long, and at which moments in the video. Never your face, your video, or your name.</p>
+          <FeltButton label="Back" style="text" onClick={onBack} />
+        </article>
+      </main>
     </div>
   );
 }
@@ -1138,7 +1030,7 @@ const CREATOR_VIDEO_THUMBS: Record<string, string> = {
 };
 
 const CREATOR_VIDEOS: VideoEntry[] = [
-  { id: VIDEO_ID, title: "Sunday Morning, Unedited", subtitle: "A quiet morning in real time", duration: "1:02", publishedAt: "3 days ago", hasData: true, gradFrom: "#211c15", gradTo: "#14100c" },
+  { id: VIDEO_ID, title: "Sunday Morning, Unedited", subtitle: "A quiet morning in real time", duration: DEMO_VIDEO_DURATION, publishedAt: "3 days ago", hasData: true, gradFrom: "#211c15", gradTo: "#14100c" },
   { id: "golden-hour-walk", title: "Golden Hour, Last Light", subtitle: "The sky did something extraordinary", duration: "2:38", publishedAt: "1 week ago", hasData: false, gradFrom: "#1e1710", gradTo: "#100e0a" },
   { id: "table-for-two", title: "Table for Two", subtitle: "An evening in three courses", duration: "4:11", publishedAt: "2 weeks ago", hasData: false, gradFrom: "#1a1410", gradTo: "#0f0d0b" },
 ];
@@ -1147,12 +1039,6 @@ const FAKE_AVG_SMILES: Record<string, number> = {
   "golden-hour-walk": 2.4,
   "table-for-two": 0.9,
 };
-
-const FELT_MOMENTS = [
-  { time: "0:08", label: "the opening shot" },
-  { time: "0:23", label: "the turn" },
-  { time: "0:47", label: "the ending" },
-];
 
 function FeltTimeline() {
   return (
@@ -1250,10 +1136,11 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
                   {v.id === VIDEO_ID ? (
                     <video
                       src={VIDEO_URL}
+                      poster={DEMO_VIDEO_POSTER}
                       muted
                       playsInline
                       preload="metadata"
-                      className="w-full h-full object-cover"
+                      className="felt-demo-video w-full h-full object-cover"
                       style={{ display: "block" }}
                     />
                   ) : (
@@ -1302,10 +1189,11 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
             <div className="w-full rounded-[14px] overflow-hidden mb-5" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
               <video
                 src={VIDEO_URL}
+                poster={DEMO_VIDEO_POSTER}
                 controls
                 muted
                 playsInline
-                className="w-full"
+                className="felt-demo-video w-full"
                 style={{ display: "block", aspectRatio: "16/9", background: "#0a0a0a" }}
               />
             </div>
@@ -1359,6 +1247,12 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
                       <div className="flex flex-col gap-3 mt-5">
                         {FELT_MOMENTS.map((m) => (
                           <div key={m.time} className="flex items-center gap-4">
+                            <img
+                              src={m.src}
+                              alt=""
+                              className="felt-demo-still shrink-0 rounded-[6px] object-cover"
+                              style={{ width: 72, height: 40, border: "1px solid rgba(255,255,255,0.08)" }}
+                            />
                             <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 13, color: "#e8a87c", minWidth: 36 }}>{m.time}</span>
                             <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(242,237,230,0.2)" }}>—</span>
                             <span style={{ fontFamily: "'DM Sans', sans-serif", fontStyle: "italic", fontSize: 13, color: "rgba(242,237,230,0.52)" }}>{m.label}</span>
@@ -1407,6 +1301,12 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
                       <div className="flex flex-col gap-3">
                         {FELT_MOMENTS.map((m) => (
                           <div key={m.time} className="flex items-center gap-3">
+                            <img
+                              src={m.src}
+                              alt=""
+                              className="felt-demo-still shrink-0 rounded-[6px] object-cover"
+                              style={{ width: 56, height: 32, border: "1px solid rgba(255,255,255,0.08)" }}
+                            />
                             <span
                               className="shrink-0 flex items-center justify-center rounded-[6px]"
                               style={{ width: 42, height: 26, background: "rgba(232,168,124,0.08)", border: "1px solid rgba(232,168,124,0.15)", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#e8a87c" }}
@@ -1433,7 +1333,14 @@ function CreatorViewScreen({ onLogoClick, session }: { onLogoClick: () => void; 
 
 // ─── App ────────────────────────────────────────────────────────────
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("login");
+  const preview = previewMode();
+  const previewFigma = preview === "figma" || preview === "watch" || preview === "summary";
+  const layout = useLayout();
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (preview === "summary") return "summary";
+    if (preview === "figma" || preview === "watch") return "video";
+    return "login";
+  });
   const [cameraAccess, setCameraAccess] = useState<CameraAccess>("prompt");
   const [cameraFallback, setCameraFallback] = useState(false);
   const [watchRequested, setWatchRequested] = useState(false);
@@ -1467,6 +1374,11 @@ export default function App() {
     setScreen(s);
   };
 
+  const goPrivacy = () => {
+    setShowMenu(false);
+    setScreen("privacy");
+  };
+
   const finishSession = (data: SmileData, frames: string[]) => {
     setSession({
       smileCount: data.smileCount,
@@ -1486,7 +1398,16 @@ export default function App() {
         <LoginScreen onLogin={requestWatch} />
       )}
       {screen === "video" && (
-        <VideoScreen detectSmiles={cameraAccess === "granted"} onEnd={finishSession} onSkip={finishSession} onLogoClick={openMenu} />
+        <VideoScreen
+          detectSmiles={cameraAccess === "granted"}
+          onEnd={finishSession}
+          onSkip={finishSession}
+          onLogoClick={openMenu}
+          onWatch={() => setScreen("video")}
+          onPrivacy={goPrivacy}
+          layout={layout}
+          previewFigma={previewFigma && (preview === "figma" || preview === "watch")}
+        />
       )}
       {screen === "summary" && (
         <SummaryScreen
@@ -1494,8 +1415,19 @@ export default function App() {
           onNext={() => setScreen("video")}
           onDone={() => setScreen("closure")}
           onLogoClick={openMenu}
+          onPrivacy={goPrivacy}
           smileData={session}
-          smileFrames={session?.frames ?? []}
+          layout={layout}
+          previewFigma={preview === "summary" || preview === "figma" || !session}
+        />
+      )}
+      {screen === "privacy" && (
+        <PrivacyScreen
+          layout={layout}
+          onLogoClick={openMenu}
+          onWatch={() => setScreen("video")}
+          onPrivacy={goPrivacy}
+          onBack={() => setScreen(session || preview === "summary" || preview === "figma" ? "summary" : "login")}
         />
       )}
       {screen === "closure" && (

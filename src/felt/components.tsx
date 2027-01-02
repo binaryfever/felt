@@ -21,6 +21,7 @@ export function FeltButton({
   disabled,
   onClick,
   type = "button",
+  className,
 }: {
   label: string;
   style?: "primary" | "secondary" | "text";
@@ -28,11 +29,12 @@ export function FeltButton({
   disabled?: boolean;
   onClick?: () => void;
   type?: "button" | "submit";
+  className?: string;
 }) {
   return (
     <button
       type={type}
-      className={`felt-btn felt-btn-${style} felt-btn-${size === "large" ? "lg" : "sm"}`}
+      className={`felt-btn felt-btn-${style} felt-btn-${size === "large" ? "lg" : "sm"}${className ? ` ${className}` : ""}`}
       disabled={disabled}
       onClick={onClick}
     >
@@ -95,9 +97,13 @@ export function FeltHeader({
   page = "default",
   avatarSrc,
   showUpload = true,
+  current,
   onLogoClick,
   onYourVideos,
   onViewAsViewer,
+  onWatch,
+  onPrivacy,
+  onMenu,
 }: {
   layout?: "desktop" | "mobile";
   space?: "viewer" | "studio";
@@ -105,9 +111,13 @@ export function FeltHeader({
   page?: "default" | "upload";
   avatarSrc?: string;
   showUpload?: boolean;
+  current?: "watch" | "privacy";
   onLogoClick?: () => void;
   onYourVideos?: () => void;
   onViewAsViewer?: () => void;
+  onWatch?: () => void;
+  onPrivacy?: () => void;
+  onMenu?: () => void;
 }) {
   const logoColor = tone === "on-video" ? "white" : "primary";
   const logoHeight = layout === "desktop" ? 56 : 48;
@@ -118,7 +128,12 @@ export function FeltHeader({
     >
       <div className="felt-header-brand">
         {onLogoClick ? (
-          <button type="button" className="felt-header-logo-btn" onClick={onLogoClick} aria-label="Studio home">
+          <button
+            type="button"
+            className="felt-header-logo"
+            onClick={onLogoClick}
+            aria-label={space === "studio" ? "Studio home" : "Home"}
+          >
             {logo}
           </button>
         ) : (
@@ -127,13 +142,25 @@ export function FeltHeader({
         {space === "studio" && <span className="felt-header-studio-label">Studio</span>}
       </div>
       {layout === "mobile" && space === "viewer" ? (
-        <FeltIconButton icon="menu" tone={tone} label="Open menu" />
+        <FeltIconButton icon="menu" tone={tone} label="Open menu" onClick={onMenu} />
       ) : (
         <nav className="felt-header-nav">
           {space === "viewer" ? (
             <>
-              <span>Watch</span>
-              <span>Privacy</span>
+              {onWatch ? (
+                <button type="button" className={current === "watch" ? "felt-header-current" : undefined} onClick={onWatch}>
+                  Watch
+                </button>
+              ) : (
+                <span>Watch</span>
+              )}
+              {onPrivacy ? (
+                <button type="button" className={current === "privacy" ? "felt-header-current" : undefined} onClick={onPrivacy}>
+                  Privacy
+                </button>
+              ) : (
+                <span>Privacy</span>
+              )}
             </>
           ) : (
             <>
@@ -395,7 +422,7 @@ export function StudioVideoRow({
   src,
   title = "Sunday Morning, Unedited",
   date = "Published Dec 29",
-  duration = "0:17",
+  duration = "0:05",
   sessions = "214",
   feltRate = "71%",
   avgSmiles = "2.4",
