@@ -1,0 +1,120 @@
+/* Clicks on empty space reach the video. Only real controls take them. */
+.viewer-watch .viewer-watch-chrome {
+  pointer-events: none;
+}
+
+.viewer-watch-chrome:not(.is-hidden):not(.is-faded) :is(button, a, input, .viewer-camera-pill, .felt-fallback) {
+  pointer-events: auto;
+}
+
+.viewer-watch .player-controls {
+  gap: 8px;
+}
+
+.player-controls > span {
+  flex-shrink: 0;
+}
+
+.player-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--overlay-text-on-video);
+  cursor: pointer;
+}
+
+.player-controls > .player-button:first-child {
+  margin-left: -12px;
+}
+
+.player-controls .viewer-watch-skip {
+  flex-shrink: 0;
+  padding-left: 4px;
+}
+
+.player-button:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.viewer-watch .player-seek {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0;
+}
+
+.player-seek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  touch-action: none;
+}
+
+.player-seek input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 4px;
+  height: 44px;
+}
+
+.player-seek input::-moz-range-thumb {
+  width: 4px;
+  height: 44px;
+  border: 0;
+}
+
+.player-center-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  padding: 0 0 0 4px;
+  border: 0;
+  border-radius: var(--radius-full);
+  transform: translate(-50%, -50%);
+  background: var(--overlay-pill);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.player-button:focus-visible,
+.player-center-play:focus-visible,
+.player-seek:has(input:focus-visible) {
+  outline: 2px solid var(--color-surface);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+@media (max-width: 799px) {
+  .viewer-watch .player-controls {
+    gap: 4px;
+  }
+
+  .player-controls > span {
+    margin: 0 4px;
+  }
+
+  .player-center-play {
+    width: 72px;
+    height: 72px;
+  }
+}

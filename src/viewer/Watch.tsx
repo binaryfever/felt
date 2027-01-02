@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
-import { ArrowRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
   CameraFallbackBanner,
   CameraModal,
   CreatorRow,
   FeltHeader,
-  ProgressBar,
   type CameraStatus,
 } from "../felt/components";
 import {
@@ -13,7 +11,7 @@ import {
   formatDurationSeconds,
   formatSmileCount,
   useCameraFlow,
-  usePlaybackWatchdog,
+  useCameraHold,
   type CameraFlowState,
 } from "../felt/camera";
 import {
@@ -24,6 +22,8 @@ import {
 } from "../felt/demoVideo";
 import { CameraPill } from "./CameraPill";
 import { Landing } from "./Landing";
+import { CenterPlayButton, PlayerControls } from "./PlayerControls";
+import { hasKeyboardFocus, usePlayer } from "./usePlayer";
 import { videoTitle } from "./videos";
 import {
   asset,
@@ -63,6 +63,8 @@ type CameraControls = {
   onDismissFallback: () => void;
   onTurnOnCamera: () => void;
   onTurnOffCamera: () => void;
+  onPlaybackBlocked: () => void;
+  onSeeking: (seeking: boolean) => void;
 };
 
 const noop = () => {};
@@ -86,13 +88,14 @@ function CameraWatch({
 }: Omit<WatchProps, "previewFigma">) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const playbackActiveRef = useRef(false);
+  const seekingRef = useRef(false);
   // Whether detection ran in this session, so moments survive turning the camera off.
   const [detected, setDetected] = useState(false);
   const endedRef = useRef(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  const { state, dispatch, session, handleAllowCamera, handleWatchWithout, cancelRequest, finishWatch } =
-    useCameraFlow(videoRef);
+  const flow = useCameraFlow(videoRef);
+  const { state, dispatch, session, handleAllowCamera, handleWatchWithout, cancelRequest, finishWatch } = flow;
 
   const cameraOn = state.kind === "watching" && state.camera === "on";
   const cameraLoading = cameraOn && state.loading;
@@ -123,16 +126,23 @@ function CameraWatch({
       session.setDetectionActive(false);
       return;
     }
-    if (!playbackActiveRef.current || !session.cameraActive) return;
+    if (!session.cameraActive) return;
+    if (!playbackActiveRef.current || seekingRef.current) {
+      session.setDetectionActive(false);
+      return;
+    }
     session.setDetectionActive(true);
     setDetected(true);
   }, [session.cameraActive, session.setDetectionActive, state]);
 
-  // Detection keeps running through brief pauses. A longer stop releases the camera.
+  // Detection follows playback. A longer stop releases the camera until playback resumes.
   const onPlaybackActive = useCallback(
     (active: boolean) => {
-      if (!active) return;
-      playbackActiveRef.current = true;
+      playbackActiveRef.current = active;
+      if (!active || seekingRef.current) {
+        session.setDetectionActive(false);
+        return;
+      }
       if (state.kind !== "watching" || state.camera !== "on" || !session.cameraActive) return;
       session.setDetectionActive(true);
       setDetected(true);
@@ -140,16 +150,25 @@ function CameraWatch({
     [session.cameraActive, session.setDetectionActive, state]
   );
 
+  const onSeeking = useCallback(
+    (seeking: boolean) => {
+      seekingRef.current = seeking;
+      onPlaybackActive(playbackActiveRef.current);
+    },
+    [onPlaybackActive]
+  );
+
   const turnOffCamera = useCallback(() => {
     session.endSession();
     dispatch({ type: "camera-off" });
   }, [dispatch, session]);
 
-  usePlaybackWatchdog(videoRef, cameraOn && session.cameraActive, turnOffCamera);
+  const holdCamera = useCameraHold(videoRef, flow);
 
   const onVideoError = useCallback(() => {
     const cameraWasOn = state.kind === "watching" && state.camera === "on";
     playbackActiveRef.current = false;
+    seekingRef.current = false;
     setDetected(false);
     session.pauseForVideoError();
     dispatch({ type: "video-error", cameraWasOn });
@@ -259,6 +278,8 @@ function CameraWatch({
         onDismissFallback: () => dispatch({ type: "dismiss-fallback" }),
         onTurnOnCamera: () => void handleAllowCamera("watch"),
         onTurnOffCamera: turnOffCamera,
+        onPlaybackBlocked: holdCamera,
+        onSeeking,
       }}
     />
   );
@@ -297,7 +318,9 @@ function WatchPlayer({
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(DEMO_VIDEO_DURATION_SECONDS);
   const [showControls, setShowControls] = useState(true);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revealOnly = useRef(false);
 
   // Detection updates re-render often, so listeners read the latest handlers from a ref.
   const handlers = useRef({ onFinished, camera });
@@ -324,10 +347,13 @@ function WatchPlayer({
     const video = videoRef.current;
     if (!video) return;
     const onTime = () => setElapsed(video.currentTime);
+    video.addEventListener("seeked", onTime);
     const onMeta = () => setDuration(video.duration || DEMO_VIDEO_DURATION_SECONDS);
     const onEnded = () => handlers.current.onFinished();
     const reportPlayback = () => {
-      handlers.current.camera?.onPlaybackActive(!video.paused && !video.ended && video.readyState >= 2);
+      if (!video.paused && !video.ended && video.readyState >= 2) {
+        handlers.current.camera?.onPlaybackActive(true);
+      }
     };
     const onPause = () => handlers.current.camera?.onPlaybackActive(false);
     const onError = () => handlers.current.camera?.onVideoError();
@@ -339,6 +365,7 @@ function WatchPlayer({
     video.addEventListener("play", reportPlayback);
     video.addEventListener("pause", onPause);
     video.addEventListener("error", onError);
+    if (video.readyState >= 1) onMeta();
     if (video.error) onError();
     else if (!previewFigma && !video.paused && video.readyState >= 2) reportPlayback();
     if (previewFigma) {
@@ -353,6 +380,7 @@ function WatchPlayer({
     }
     return () => {
       video.removeEventListener("timeupdate", onTime);
+      video.removeEventListener("seeked", onTime);
       video.removeEventListener("loadedmetadata", onMeta);
       video.removeEventListener("ended", onEnded);
       video.removeEventListener("loadeddata", reportPlayback);
@@ -363,19 +391,12 @@ function WatchPlayer({
     };
   }, [previewFigma, videoRef]);
 
-  const togglePlay = () => {
-    const video = videoRef.current;
-    if (!video || previewFigma) return;
-    if (video.paused) void video.play();
-    else video.pause();
-  };
-
-  const seek = (event: MouseEvent<HTMLDivElement>) => {
-    const video = videoRef.current;
-    if (!video || !duration || previewFigma) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    video.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * duration;
-  };
+  const player = usePlayer(videoRef, {
+    enabled: !previewFigma,
+    onSeeking: (seeking) => handlers.current.camera?.onSeeking(seeking),
+    onActivity: resetControls,
+  });
+  const stopped = player.playback === "paused" || player.playback === "blocked";
 
   const smileCount = camera ? camera.smileCount : 2;
   const feedbackState = feedbackFor(camera);
@@ -383,11 +404,18 @@ function WatchPlayer({
     camera?.state.kind === "watching" && camera.state.fallback && !camera.state.fallback.dismissed
       ? camera.state.fallback
       : null;
-  const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
   const cameraLive = Boolean(camera?.detectionActive);
   const showCount = !camera || cameraLive || camera.detected;
-  const hidden = !(showControls || previewFigma || fallback);
+  const hidden = !(showControls || previewFigma || fallback || stopped || keyboardFocus);
   const chromeClass = hidden ? (cameraLive ? " is-faded" : " is-hidden") : "";
+
+  const hiddenRef = useRef(hidden);
+  hiddenRef.current = hidden;
+
+  const holdCamera = camera?.onPlaybackBlocked;
+  useEffect(() => {
+    if (player.playback === "blocked" && cameraLive) holdCamera?.();
+  }, [player.playback, cameraLive, holdCamera]);
 
   // Bring the controls back so each newly detected smile is visible.
   useEffect(() => {
@@ -401,14 +429,31 @@ function WatchPlayer({
         src={src}
         poster={DEMO_VIDEO_POSTER}
         playsInline
-        muted
+        muted={player.muted}
         autoPlay={!previewFigma}
         className="viewer-watch-video"
-        onClick={togglePlay}
+        onPointerDown={(event) => {
+          // On touch, the first tap only brings hidden controls back.
+          revealOnly.current = event.pointerType !== "mouse" && hiddenRef.current;
+        }}
+        onClick={() => {
+          if (revealOnly.current) {
+            revealOnly.current = false;
+            resetControls();
+          } else player.togglePlay();
+        }}
       />
       <div className="viewer-watch-top-scrim" />
       <div className="viewer-watch-bottom-scrim" />
-      <div className={`viewer-watch-chrome${chromeClass}`}>
+      <div
+        className={`viewer-watch-chrome${chromeClass}`}
+        onFocus={(event) => setKeyboardFocus(hasKeyboardFocus(event.target))}
+        onBlur={() => setKeyboardFocus(false)}
+        onPointerDown={() => setKeyboardFocus(false)}
+        onKeyDown={(event) => {
+          if (event.key === "Tab" || event.key.startsWith("Arrow")) setKeyboardFocus(true);
+        }}
+      >
         <div className="viewer-watch-top">
           <FeltHeader
             layout={layout}
@@ -439,19 +484,19 @@ function WatchPlayer({
         </div>
         <div className="viewer-watch-bottom">
           <CreatorRow src={asset("preview/avatar.png")} tone="on-video" />
-          <div className="viewer-watch-progress">
-            <span>{formatClock(elapsed)}</span>
-            <div className="viewer-watch-seek" onClick={seek}>
-              <ProgressBar value={progress} tone="on-video" />
-            </div>
-            <span>{formatClock(duration)}</span>
-            <button type="button" className="viewer-watch-skip" onClick={onFinished}>
-              Skip
-              <ArrowRight size={16} strokeWidth={2} />
-            </button>
-          </div>
+          <PlayerControls
+            player={player}
+            elapsed={elapsed}
+            duration={duration}
+            onSeek={(time) => {
+              player.seek(time);
+              setElapsed(time);
+            }}
+            onSkip={onFinished}
+          />
         </div>
       </div>
+      <CenterPlayButton player={player} />
       <span className="viewer-sr-only">{videoTitle(videoId)}</span>
     </div>
   );

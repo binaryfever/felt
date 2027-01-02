@@ -191,6 +191,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
     loopRunningRef.current = true;
     lastFaceAtRef.current = Date.now();
     const detect = async () => {
+      timerRef.current = null;
       if (cancelledRef.current || !detectionEnabledRef.current || !webcamElRef.current) {
         loopRunningRef.current = false;
         return;
@@ -350,12 +351,16 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
       if (detectionEnabledRef.current) {
         cancelledRef.current = false;
         runDetectionLoop();
-      } else if (timerRef.current !== null) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
+      } else {
+        finalizeOngoingSmile();
+        if (timerRef.current !== null) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+          loopRunningRef.current = false;
+        }
       }
     },
-    [cameraActive, runDetectionLoop]
+    [cameraActive, finalizeOngoingSmile, runDetectionLoop]
   );
 
   const pauseForVideoError = useCallback(() => {

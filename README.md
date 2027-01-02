@@ -19,6 +19,8 @@ npm run build
 
 The Cloudflare Vite plugin writes the static site to `.cloudflare/output/v1/workers/default/assets`. Workers Builds runs `npx cf build`.
 
+A small Worker in `worker/` answers byte-range requests for `/demo.mp4` with `206 Partial Content`, which seeking and Safari playback need. Every other path is served straight from static assets. Run `npx vite preview` to try it locally.
+
 ## Check
 
 ```
