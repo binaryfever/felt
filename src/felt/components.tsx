@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   ChevronRight,
   Link,
   Lock,
@@ -263,26 +264,26 @@ export function ProgressBar({
   );
 }
 
-export function CameraDot({
-  state = "reading",
-}: {
-  state?: "reading" | "smiling" | "off" | "loading";
-}) {
+export type CameraStatus = "reading" | "smiling" | "no-face" | "off" | "loading";
+
+export function CameraDot({ state = "reading" }: { state?: CameraStatus }) {
   const label = {
-    reading: "Noticing your smiles",
-    smiling: "You're smiling",
-    off: "Detection off",
+    reading: "Camera on",
+    smiling: "Camera on",
+    "no-face": "Camera on",
+    off: "Camera off",
     loading: "Starting camera",
   }[state];
+  const Icon = state === "off" ? VideoOff : Video;
   return (
-    <div className="felt-camera-dot">
-      <span
-        className={`felt-dot${
-          state === "smiling" ? " felt-dot-smile" : state === "off" ? " felt-dot-off" : state === "loading" ? " felt-dot-loading" : ""
-        }`}
-      />
-      {label}
-    </div>
+    <span className={`felt-camera-dot felt-camera-${state}`}>
+      <Icon size={16} strokeWidth={2} aria-hidden />
+      <span className="felt-camera-text">
+        {label}
+        {state === "smiling" && <span className="felt-camera-detail">You're smiling</span>}
+        {state === "no-face" && <span className="felt-camera-detail">Can't see your face</span>}
+      </span>
+    </span>
   );
 }
 
@@ -304,31 +305,57 @@ export function SmileCount({
     );
   }
   return (
-    <div className="felt-smile-inline">
+    <span className="felt-smile-inline">
       <Smile size={16} strokeWidth={2} />
       {count}
-    </div>
+    </span>
   );
 }
 
 export function WatchFeedback({
   state = "reading",
   count,
+  onClick,
+  expanded,
+  controls,
+  buttonRef,
 }: {
-  state?: "reading" | "smiling" | "off" | "loading";
+  state?: CameraStatus;
   count?: string;
+  onClick?: () => void;
+  expanded?: boolean;
+  controls?: string;
+  buttonRef?: React.Ref<HTMLButtonElement>;
 }) {
-  return (
-    <div className="felt-watch-feedback">
-      <CameraDot state={state === "loading" ? "loading" : state} />
-      {state !== "off" && state !== "loading" && (
+  const live = state !== "off" && state !== "loading";
+  const shownCount = count ?? (live ? (state === "reading" ? "1 smile" : "2 smiles") : undefined);
+  const content = (
+    <>
+      <CameraDot state={state} />
+      {shownCount && (
         <>
           <span className="felt-watch-divider" />
-          <SmileCount count={count ?? (state === "reading" ? "1 smile" : "2 smiles")} />
+          <SmileCount count={shownCount} />
         </>
       )}
-    </div>
+      {onClick && <ChevronDown className="felt-watch-chevron" size={14} strokeWidth={2} aria-hidden />}
+    </>
   );
+  if (onClick) {
+    return (
+      <button
+        ref={buttonRef}
+        type="button"
+        className={`felt-watch-feedback felt-watch-feedback-button felt-watch-feedback-${state}`}
+        aria-expanded={expanded}
+        aria-controls={controls}
+        onClick={onClick}
+      >
+        {content}
+      </button>
+    );
+  }
+  return <div className={`felt-watch-feedback felt-watch-feedback-${state}`}>{content}</div>;
 }
 
 export function CameraFallbackBanner({
@@ -363,11 +390,13 @@ export function CameraFallbackBanner({
 }
 
 export function CameraModal({
+  waiting = false,
   onBack,
   onAllow,
   onWatchWithout,
   onHowThisWorks,
 }: {
+  waiting?: boolean;
   onBack?: () => void;
   onAllow?: () => void;
   onWatchWithout?: () => void;
@@ -395,7 +424,11 @@ export function CameraModal({
         </button>
       </div>
       <div className="felt-modal-actions">
-        <FeltButton label="Allow camera" onClick={onAllow} />
+        <FeltButton
+          label={waiting ? "Waiting for camera…" : "Allow camera"}
+          disabled={waiting}
+          onClick={onAllow}
+        />
         <FeltButton label="Watch without camera" style="text" onClick={onWatchWithout} />
       </div>
     </div>

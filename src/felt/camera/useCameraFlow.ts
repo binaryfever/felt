@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useReducer } from "react";
 import {
   buildWatchSession,
   cameraFlowReducer,
@@ -10,15 +10,6 @@ import { useCameraSession } from "./useCameraSession";
 export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | null>) {
   const [state, dispatch] = useReducer(cameraFlowReducer, initialCameraFlowState);
   const session = useCameraSession(watchVideoRef);
-  const requestingRef = useRef(false);
-  const activeRef = useRef(true);
-
-  useEffect(() => {
-    activeRef.current = true;
-    return () => {
-      activeRef.current = false;
-    };
-  }, []);
 
   const send = useCallback((action: CameraFlowAction) => {
     dispatch(action);
@@ -26,17 +17,10 @@ export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | 
 
   const handleAllowCamera = useCallback(
     async (from: "modal" | "watch") => {
-      if (requestingRef.current) return;
-      requestingRef.current = true;
       session.resetSessionData();
       dispatch({ type: "allow-camera", from });
       const result = await session.requestCamera();
-      requestingRef.current = false;
-      // The viewer left or finished while the permission prompt was open.
-      if (!activeRef.current) {
-        session.stopTracks();
-        return;
-      }
+      if (result === "cancelled") return;
       if (result === "granted") {
         dispatch({ type: "camera-granted" });
         dispatch({ type: "detection-loading", loading: false });
@@ -47,15 +31,16 @@ export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | 
     [session]
   );
 
+  const cancelRequest = session.stopTracks;
+
   const handleWatchWithout = useCallback(() => {
     session.resetSessionData();
-    session.stopTracks();
+    cancelRequest();
     dispatch({ type: "watch-without-camera" });
-  }, [session]);
+  }, [cancelRequest, session]);
 
   const finishWatch = useCallback(
     (detection: "on" | "off"): WatchSession => {
-      activeRef.current = false;
       const { moments, totalSmileDurationMs } = session.snapshotAndEnd();
       return buildWatchSession(detection, moments, totalSmileDurationMs);
     },
@@ -68,6 +53,7 @@ export function useCameraFlow(watchVideoRef: React.RefObject<HTMLVideoElement | 
     session,
     handleAllowCamera,
     handleWatchWithout,
+    cancelRequest,
     finishWatch,
   };
 }

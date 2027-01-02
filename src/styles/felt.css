@@ -285,36 +285,51 @@
 .felt-camera-dot {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
   color: var(--color-ink);
+  white-space: nowrap;
 }
 
-.felt-dot {
-  width: 8px;
-  height: 8px;
-  margin: 4px;
-  border-radius: var(--radius-full);
-  background: var(--color-ink-3);
+.felt-camera-dot svg {
+  flex-shrink: 0;
+  color: var(--color-accent);
 }
 
-.felt-dot-smile {
-  background: var(--color-smile);
-  box-shadow: 0 0 0 4px var(--color-accent-tint);
+.felt-camera-off,
+.felt-camera-loading,
+.felt-camera-off svg,
+.felt-camera-loading svg {
+  color: var(--color-ink-3);
 }
 
-.felt-dot-off {
-  background: var(--color-ink-3);
+.felt-camera-text,
+.felt-camera-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
 }
 
-.felt-dot-loading {
+.felt-camera-detail {
+  color: var(--color-ink-2);
+}
+
+.felt-camera-detail::before {
+  content: "";
+  width: 1px;
+  height: 14px;
   background: var(--color-border);
+}
+
+.felt-camera-smiling .felt-camera-detail {
+  color: var(--color-accent-text);
 }
 
 .felt-smile-inline {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: var(--space-6);
   color: var(--color-accent-text);
@@ -352,7 +367,49 @@
   background: var(--overlay-pill);
 }
 
+.felt-watch-feedback-smiling {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.felt-watch-feedback-button {
+  position: relative;
+  border: 0;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* Extends the tap target to 44px without growing the pill. */
+.felt-watch-feedback-button::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+
+.felt-watch-chevron {
+  flex-shrink: 0;
+  margin-left: -4px;
+  color: var(--color-ink-3);
+}
+
+.felt-watch-feedback-button[aria-expanded="true"] .felt-watch-chevron {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 380px) {
+  .viewer-camera-pill .felt-camera-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .viewer-camera-pill .felt-camera-detail::before {
+    display: none;
+  }
+}
+
 .felt-watch-divider {
+  flex-shrink: 0;
   width: 1px;
   height: 14px;
   background: var(--color-border);

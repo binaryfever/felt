@@ -4,10 +4,9 @@ import {
   FeltHeader,
   MomentRow,
   SmileCount,
-  VideoCard,
 } from "../felt/components";
 import { formatSmileCount, formatSmileSeconds } from "../felt/camera";
-import { DEMO_VIDEO, NEXT_VIDEO, asset, type ViewerSession } from "./data";
+import { DEMO_VIDEO, type ViewerSession } from "./data";
 
 export function Summary({
   session,
@@ -16,7 +15,6 @@ export function Summary({
   onWatch,
   onPrivacy,
   onMenu,
-  onNext,
   onAgain,
   onDone,
   onShared,
@@ -27,7 +25,6 @@ export function Summary({
   onWatch: () => void;
   onPrivacy: () => void;
   onMenu: () => void;
-  onNext: () => void;
   onAgain: () => void;
   onDone: () => void;
   onShared: () => void;
@@ -85,16 +82,7 @@ export function Summary({
               )}
             </>
           )}
-          <div className="viewer-up-next">
-            <p>Up next</p>
-            <VideoCard
-              src={asset("preview/golden-hour.png")}
-              title={NEXT_VIDEO.title}
-              meta={NEXT_VIDEO.meta}
-              layout="row"
-            />
-            <FeltButton label="Next video" onClick={onNext} className="viewer-full-btn" />
-          </div>
+          {/* No Up next section: demo.mp4 is the only footage, so any other video would replay it. */}
           <div className="viewer-summary-actions">
             <FeltButton label="Watch again" style="text" onClick={onAgain} />
             <FeltButton label="Done for now" style="text" onClick={onDone} />
