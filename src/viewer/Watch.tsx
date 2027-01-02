@@ -22,8 +22,8 @@ import {
   DEMO_VIDEO_SRC,
 } from "../felt/demoVideo";
 import { Landing } from "./Landing";
+import { videoTitle } from "./videos";
 import {
-  DEMO_VIDEO_ID,
   asset,
   formatClock,
   saveSession,
@@ -419,7 +419,7 @@ function WatchPlayer({
           </div>
         </div>
       </div>
-      <span className="viewer-sr-only">{videoId === DEMO_VIDEO_ID ? "Sunday Morning, Unedited" : videoId}</span>
+      <span className="viewer-sr-only">{videoTitle(videoId)}</span>
     </div>
   );
 }

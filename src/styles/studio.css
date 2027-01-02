@@ -195,6 +195,7 @@
 
 .studio-overview-mobile {
   flex-direction: column;
+  align-items: stretch;
   gap: var(--space-16);
 }
 
@@ -299,6 +300,39 @@
 
 .studio-share .felt-copy-link {
   width: 100%;
+}
+
+.studio-share .felt-copy-field {
+  padding-block: var(--space-10);
+}
+
+.studio-share .felt-copy-field svg {
+  flex-shrink: 0;
+}
+
+.studio-share .felt-copy-field span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.studio-overview-mobile .felt-copy-link {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.studio-root .felt-header-mobile .felt-header-nav {
+  gap: var(--space-12);
+  padding-right: var(--space-8);
+}
+
+.studio-root .felt-header-mobile .felt-header-link {
+  min-height: 44px;
+}
+
+@media (max-width: 359px) {
+  .studio-root .felt-header-studio-label {
+    display: none;
+  }
 }
 
 .studio-metrics {

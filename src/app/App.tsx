@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, matchPath, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { FeltMenuOverlay } from "../felt/components";
 import StudioApp from "../felt/studio/StudioApp";
 import { DEMO_VIDEO_ID, NEXT_VIDEO_ID, figmaSession, readSession } from "../viewer/data";
@@ -8,6 +8,7 @@ import { Landing } from "../viewer/Landing";
 import { Privacy } from "../viewer/Privacy";
 import { Summary } from "../viewer/Summary";
 import { Watch } from "../viewer/Watch";
+import { isKnownVideo, watchPath } from "../viewer/videos";
 import "../styles/viewer.css";
 
 function useLayout() {
@@ -30,6 +31,7 @@ function ViewerShell() {
   const previewFigma = new URLSearchParams(location.search).get("preview") === "figma";
   const session = previewFigma ? figmaSession() : readSession();
   const fromWatchModal = Boolean((location.state as { fromWatchModal?: boolean } | null)?.fromWatchModal);
+  const currentVideoId = videoIdFor(location.pathname, location.state, session?.videoId);
 
   const currentMenu = useMemo(() => {
     if (location.pathname.startsWith("/watch")) return "Watch" as const;
@@ -39,13 +41,14 @@ function ViewerShell() {
 
   const go = (path: string) => {
     setMenuOpen(false);
-    navigate(path);
+    const carriesVideo = currentVideoId && (path === "/privacy" || path === "/done");
+    navigate(path, carriesVideo ? { state: { videoId: currentVideoId } } : undefined);
   };
 
   const shared = {
     layout,
     onHome: () => go("/"),
-    onWatch: () => go(`/watch/${DEMO_VIDEO_ID}`),
+    onWatch: () => go(watchPath(currentVideoId)),
     onPrivacy: () => go("/privacy"),
     onMenu: () => setMenuOpen(true),
   };
@@ -69,7 +72,7 @@ function ViewerShell() {
               previewFigma={previewFigma}
               {...shared}
               onBack={() => (hasInAppHistory() ? navigate(-1) : navigate("/", { replace: true }))}
-              onHowThisWorks={() => navigate("/privacy", { state: { fromWatchModal: true } })}
+              onHowThisWorks={() => navigate("/privacy", { state: { fromWatchModal: true, videoId: currentVideoId } })}
               onFinished={() => go("/summary")}
             />
           }
@@ -82,7 +85,7 @@ function ViewerShell() {
                 session={session}
                 {...shared}
                 onNext={() => go(`/watch/${NEXT_VIDEO_ID}`)}
-                onAgain={() => go(`/watch/${DEMO_VIDEO_ID}`)}
+                onAgain={() => go(watchPath(session.videoId))}
                 onDone={() => go("/done")}
                 onShared={() => go("/privacy")}
               />
@@ -100,7 +103,7 @@ function ViewerShell() {
           element={
             <Privacy
               {...shared}
-              onStart={() => (fromWatchModal ? navigate(-1) : go(`/watch/${DEMO_VIDEO_ID}`))}
+              onStart={() => (fromWatchModal ? navigate(-1) : go(watchPath(currentVideoId)))}
               onBack={() => (window.history.length > 1 ? navigate(-1) : go("/"))}
             />
           }
@@ -115,13 +118,21 @@ function ViewerShell() {
           onClose={() => setMenuOpen(false)}
           onNavigate={(item) => {
             if (item === "Home") go("/");
-            if (item === "Watch") go(`/watch/${DEMO_VIDEO_ID}`);
+            if (item === "Watch") go(watchPath(currentVideoId));
             if (item === "Privacy") go("/privacy");
           }}
         />
       )}
     </div>
   );
+}
+
+// The video the viewer is on, or came from, so Watch links stay with it.
+function videoIdFor(pathname: string, state: unknown, sessionVideoId: string | undefined) {
+  const watching = matchPath("/watch/:videoId", pathname)?.params.videoId;
+  if (watching) return watching;
+  if (matchPath("/summary", pathname)) return sessionVideoId;
+  return (state as { videoId?: string } | null)?.videoId;
 }
 
 // React Router stores the position in this app's history on each entry.
@@ -152,6 +163,7 @@ function WatchRoute({
 }) {
   const { videoId = DEMO_VIDEO_ID } = useParams();
   const [params] = useSearchParams();
+  if (!isKnownVideo(videoId)) return <Navigate to="/" replace />;
   return (
     <Watch
       key={videoId}

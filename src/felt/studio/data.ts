@@ -165,10 +165,6 @@ export function formatCount(value: number) {
   return value.toLocaleString("en-US");
 }
 
-export function shareDisplay(slug: string) {
-  return `felt.app/watch/${slug}`;
-}
-
 export function shareUrl(slug: string) {
   return `${window.location.origin}/watch/${slug}`;
 }
