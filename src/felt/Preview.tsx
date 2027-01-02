@@ -201,6 +201,7 @@ export default function Preview() {
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", background: "#5e5e68", padding: 16 }}>
           <WatchFeedback />
           <WatchFeedback state="smiling" />
+          <WatchFeedback state="no-face" count="0 smiles" />
           <WatchFeedback state="off" />
         </div>
       </Pair>
@@ -214,6 +215,7 @@ export default function Preview() {
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           <CameraDot />
           <CameraDot state="smiling" />
+          <CameraDot state="no-face" />
           <CameraDot state="off" />
           <CameraDot state="loading" />
         </div>

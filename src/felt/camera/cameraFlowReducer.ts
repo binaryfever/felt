@@ -61,6 +61,9 @@ export function cameraFlowReducer(
         smiling: action.smiling,
         smileCount: action.smileCount,
       };
+    case "camera-off":
+      if (state.kind !== "watching" || state.camera !== "on") return state;
+      return { ...state, camera: "off", fallback: null, loading: false, smiling: false };
     default:
       return state;
   }
