@@ -22,6 +22,7 @@ import {
   DEMO_VIDEO_POSTER,
   DEMO_VIDEO_SRC,
 } from "../felt/demoVideo";
+import { ModalDialog } from "../felt/ModalDialog";
 import { CameraPill } from "./CameraPill";
 import { Landing } from "./Landing";
 import { videoTitle } from "./videos";
@@ -89,7 +90,6 @@ function CameraWatch({
   // Whether detection ran in this session, so moments survive turning the camera off.
   const [detected, setDetected] = useState(false);
   const endedRef = useRef(false);
-  const modalRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const { state, dispatch, session, handleAllowCamera, handleWatchWithout, cancelRequest, finishWatch } =
     useCameraFlow(videoRef);
@@ -184,8 +184,12 @@ function CameraWatch({
   useEffect(() => {
     if (!showModal) return;
     backdropRef.current?.setAttribute("inert", "");
-    modalRef.current?.focus({ preventScroll: true });
   }, [showModal]);
+
+  const closeModal = () => {
+    cancelRequest();
+    onBack();
+  };
 
   if (showModal) {
     return (
@@ -193,21 +197,11 @@ function CameraWatch({
         <div ref={backdropRef} aria-hidden>
           <Landing onWatch={noop} onCreators={noop} />
         </div>
-        <div
-          ref={modalRef}
-          className="felt-modal-shell"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Watch with your smile"
-          tabIndex={-1}
-        >
+        <ModalDialog className="felt-modal-shell" label="Watch with your smile" onDismiss={closeModal}>
           <div className="felt-modal-scrim" aria-hidden />
           <CameraModal
             waiting={state.kind === "requesting"}
-            onBack={() => {
-              cancelRequest();
-              onBack();
-            }}
+            onBack={closeModal}
             onAllow={() => void handleAllowCamera("modal")}
             onWatchWithout={handleWatchWithout}
             onHowThisWorks={() => {
@@ -215,7 +209,7 @@ function CameraWatch({
               onHowThisWorks();
             }}
           />
-        </div>
+        </ModalDialog>
       </>
     );
   }
@@ -396,6 +390,7 @@ function WatchPlayer({
 
   return (
     <div className="viewer-watch">
+      <h1 className="viewer-sr-only">{videoTitle(videoId)}</h1>
       <video
         ref={videoRef}
         src={src}
@@ -452,7 +447,6 @@ function WatchPlayer({
           </div>
         </div>
       </div>
-      <span className="viewer-sr-only">{videoTitle(videoId)}</span>
     </div>
   );
 }

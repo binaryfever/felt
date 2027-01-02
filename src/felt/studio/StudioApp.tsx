@@ -10,6 +10,7 @@ import {
   StudioVideoRow,
 } from "../components";
 import { DEMO_VIDEO_SRC } from "../demoVideo";
+import { chartSummary } from "./chartSummary";
 import {
   STUDIO_AVATAR,
   STUDIO_VIDEOS,
@@ -154,7 +155,11 @@ function SmileChart({ video, mobile }: { video: StudioVideo; mobile: boolean }) 
     <section className="studio-chart-block">
       <h2>Where people felt it</h2>
       <p className="studio-chart-lead">Share of sessions smiling at each second</p>
-      <div className={`studio-chart${mobile ? " studio-chart-mobile" : ""}`}>
+      <div
+        className={`studio-chart${mobile ? " studio-chart-mobile" : ""}`}
+        role="img"
+        aria-label={chartSummary(video)}
+      >
         <div className="studio-chart-peak-line" />
         <p className="studio-chart-peak-label">{video.peakLabel}</p>
         {video.bars.map((bar, index) => (

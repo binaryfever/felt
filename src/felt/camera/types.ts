@@ -37,4 +37,5 @@ export type CameraFlowAction =
   | { type: "video-retry" }
   | { type: "detection-loading"; loading: boolean }
   | { type: "smile-state"; smiling: boolean; smileCount: number }
-  | { type: "camera-off" };
+  | { type: "camera-off" }
+  | { type: "cancel-request" };
