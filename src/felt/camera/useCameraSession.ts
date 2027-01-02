@@ -27,6 +27,16 @@ async function loadFaceModels() {
   await warmupFaceModels();
 }
 
+let faceModels: Promise<void> | null = null;
+
+function ensureFaceModels() {
+  faceModels ??= loadFaceModels().catch((err) => {
+    faceModels = null;
+    throw err;
+  });
+  return faceModels;
+}
+
 async function warmupFaceModels() {
   const canvas = document.createElement("canvas");
   canvas.width = 160;
@@ -43,7 +53,7 @@ async function warmupFaceModels() {
     .withFaceExpressions();
 }
 
-export type CameraRequestResult = "granted" | FallbackReason;
+export type CameraRequestResult = "granted" | "cancelled" | FallbackReason;
 
 function classifyCameraError(err: unknown): FallbackReason {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -78,6 +88,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
   const detectionEnabledRef = useRef(false);
   const loopRunningRef = useRef(false);
   const cancelledRef = useRef(false);
+  const requestIdRef = useRef(0);
 
   const smileStartRef = useRef<number | null>(null);
   const smileVideoTimeRef = useRef(0);
@@ -87,7 +98,9 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
   const momentsRef = useRef<SmileMoment[]>([]);
   const lastSmilingRef = useRef(false);
 
+  // Bumping the id also cancels any camera request still in flight.
   const stopTracks = useCallback(() => {
+    requestIdRef.current += 1;
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -158,7 +171,7 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
     let cancelled = false;
     (async () => {
       try {
-        await loadFaceModels();
+        await ensureFaceModels();
         if (!cancelled) setModelsReady(true);
       } catch {
         if (!cancelled) setModelsReady(false);
@@ -278,7 +291,6 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
       } catch {
       }
       await new Promise((r) => setTimeout(r, 400));
-      setCameraActive(true);
     },
     []
   );
@@ -287,27 +299,40 @@ export function useCameraSession(watchVideoRef: React.RefObject<HTMLVideoElement
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       return "unavailable";
     }
-    if (!modelsReady) {
-      try {
-        await loadFaceModels();
-        setModelsReady(true);
-      } catch {
-        return "unavailable";
-      }
-    }
     stopTracks();
+    const requestId = requestIdRef.current;
+    const cancelled = () => requestId !== requestIdRef.current;
+
+    const modelsLoaded = ensureFaceModels().then(
+      () => true,
+      () => false
+    );
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: 320, height: 240 },
         audio: false,
       });
+      if (cancelled()) {
+        stream.getTracks().forEach((t) => t.stop());
+        return "cancelled";
+      }
       await attachWebcam(stream);
-      return "granted";
     } catch (err) {
+      if (cancelled()) return "cancelled";
       stopTracks();
       return classifyCameraError(err);
     }
-  }, [attachWebcam, modelsReady, stopTracks]);
+
+    const loaded = await modelsLoaded;
+    if (cancelled()) return "cancelled";
+    if (!loaded) {
+      stopTracks();
+      return "unavailable";
+    }
+    setModelsReady(true);
+    setCameraActive(true);
+    return "granted";
+  }, [attachWebcam, stopTracks]);
 
   const setDetectionActive = useCallback(
     (active: boolean) => {
