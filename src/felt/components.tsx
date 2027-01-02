@@ -210,12 +210,22 @@ export function FeltHeader({
   );
 }
 
-export function FeltMenuOverlay({ current = "Watch" }: { current?: "Home" | "Watch" | "Privacy" }) {
+export function FeltMenuOverlay({
+  current = "Watch",
+  onClose,
+  onNavigate,
+  screen = false,
+}: {
+  current?: "Home" | "Watch" | "Privacy";
+  onClose?: () => void;
+  onNavigate?: (item: "Home" | "Watch" | "Privacy") => void;
+  screen?: boolean;
+}) {
   return (
-    <div className="felt-menu">
+    <div className={`felt-menu${screen ? " felt-menu-screen" : ""}`}>
       <div className="felt-menu-top">
         <FeltLogo height={48} />
-        <FeltIconButton icon="x" label="Close menu" />
+        <FeltIconButton icon="x" label="Close menu" onClick={onClose} />
       </div>
       <div className="felt-menu-items">
         {(["Home", "Watch", "Privacy"] as const).map((item) => (
@@ -223,6 +233,7 @@ export function FeltMenuOverlay({ current = "Watch" }: { current?: "Home" | "Wat
             key={item}
             type="button"
             className={`felt-menu-item${item === current ? " felt-menu-item-current" : ""}`}
+            onClick={() => onNavigate?.(item)}
           >
             {item === current && <span className="felt-menu-marker" />}
             {item}
@@ -670,15 +681,23 @@ export function PhotoBlob({
   shape = 0,
   cast = "pink",
   size = 220,
+  width,
+  height,
+  objectPosition,
+  clipId,
 }: {
   src: string;
   shape?: 0 | 1 | 2 | 3;
   cast?: "pink" | "peach" | "mint" | "coral";
   size?: number;
+  width?: number | string;
+  height?: number | string;
+  objectPosition?: string;
+  clipId?: string;
 }) {
-  const id = `blob-${shape}-${cast}`;
+  const id = clipId ?? `blob-${shape}-${cast}`;
   return (
-    <div className="felt-blob" style={{ width: size, height: size * 1.1 }}>
+    <div className="felt-blob" style={{ width: width ?? size, height: height ?? size * 1.1 }}>
       <svg width="0" height="0" aria-hidden>
         <clipPath id={id} clipPathUnits="objectBoundingBox">
           <path d={BLOB_PATHS[shape]} />
@@ -689,7 +708,13 @@ export function PhotoBlob({
         className="felt-blob-photo"
         src={src}
         alt=""
-        style={{ width: "91%", height: "88%", objectFit: "cover", clipPath: `url(#${id})` }}
+        style={{
+          width: "91%",
+          height: "88%",
+          objectFit: "cover",
+          objectPosition,
+          clipPath: `url(#${id})`,
+        }}
       />
     </div>
   );

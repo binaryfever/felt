@@ -196,6 +196,14 @@
   background: var(--color-ground);
 }
 
+.felt-menu-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  min-height: 100dvh;
+}
+
 .felt-menu-top {
   display: flex;
   align-items: center;
@@ -1049,8 +1057,27 @@
   width: 100%;
 }
 
-.felt-header-nav span {
+.felt-header-nav span,
+.felt-header-nav button {
   white-space: nowrap;
+}
+
+.felt-header-logo,
+.felt-header-nav button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.felt-header-current {
+  color: var(--color-ink);
+}
+
+.felt-header-on-video .felt-header-current {
+  color: var(--overlay-text-on-video);
 }
 
 .felt-pair > div > img {
