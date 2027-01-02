@@ -8,6 +8,7 @@ import {
   StatTile,
   StudioVideoRow,
 } from "../components";
+import { DEMO_VIDEO_SRC } from "../demoVideo";
 import {
   STUDIO_AVATAR,
   STUDIO_VIDEOS,
@@ -198,7 +199,7 @@ function SmileChart({ video, mobile }: { video: StudioVideo; mobile: boolean }) 
         <span>0:04</span>
         <span>0:09</span>
         <span>0:13</span>
-        <span>0:17</span>
+        <span>0:05</span>
       </div>
     </section>
   );
@@ -231,7 +232,7 @@ function StudioDetail({ video, mobile }: { video: StudioVideo; mobile: boolean }
             <div className={`studio-preview${mobile ? " studio-preview-mobile" : ""}`}>
               {playing && video.id === "sunday-morning" ? (
                 <video
-                  src={`${import.meta.env.BASE_URL}demo.mp4`}
+                  src={DEMO_VIDEO_SRC}
                   poster={video.preview}
                   controls
                   autoPlay

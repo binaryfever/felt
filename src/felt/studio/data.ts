@@ -25,6 +25,12 @@ export type StudioVideo = {
   peaks: StudioPeak[];
 };
 
+import {
+  DEMO_MOMENTS,
+  DEMO_VIDEO_DURATION,
+  DEMO_VIDEO_POSTER,
+} from "../demoVideo";
+
 const base = import.meta.env.BASE_URL;
 
 const SUNDAY_BARS = [
@@ -54,11 +60,11 @@ export const STUDIO_VIDEOS: StudioVideo[] = [
     slug: "sunday-morning",
     title: "Sunday Morning, Unedited",
     date: "Published Dec 29",
-    published: "Published Dec 29 · 0:17 · Public",
-    duration: "0:17",
+    published: `Published Dec 29 · ${DEMO_VIDEO_DURATION} · Public`,
+    duration: DEMO_VIDEO_DURATION,
     description: "A quiet morning in real time.",
-    thumb: `${base}studio/sunday-morning.png`,
-    preview: `${base}studio/sunday-morning.png`,
+    thumb: DEMO_VIDEO_POSTER,
+    preview: DEMO_VIDEO_POSTER,
     sessions: 214,
     feltRate: 71,
     avgSmiles: 2.4,
@@ -66,26 +72,12 @@ export const STUDIO_VIDEOS: StudioVideo[] = [
     smiledSessions: 152,
     peakLabel: "38% peak",
     bars: SUNDAY_BARS,
-    peaks: [
-      {
-        time: "0:04",
-        label: "The first stumble · 38% smiled",
-        duration: "4s avg",
-        src: `${base}studio/moment-004.png`,
-      },
-      {
-        time: "0:14",
-        label: "Nose to the mirror · 33% smiled",
-        duration: "3s avg",
-        src: `${base}studio/moment-014.png`,
-      },
-      {
-        time: "0:10",
-        label: "The double take · 27% smiled",
-        duration: "2s avg",
-        src: `${base}studio/moment-010.png`,
-      },
-    ],
+    peaks: DEMO_MOMENTS.map((moment) => ({
+      time: moment.time,
+      label: moment.label,
+      duration: `${moment.duration} avg`,
+      src: moment.src,
+    })),
   },
   {
     id: "golden-hour",
