@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { FeltMenuOverlay } from "../felt/components";
 import StudioApp from "../felt/studio/StudioApp";
-import { DEMO_VIDEO_ID, NEXT_VIDEO_ID } from "../viewer/data";
+import { DEMO_VIDEO_ID, NEXT_VIDEO_ID, figmaSession, readSession } from "../viewer/data";
 import { Done } from "../viewer/Done";
 import { Landing } from "../viewer/Landing";
 import { Privacy } from "../viewer/Privacy";
@@ -28,6 +28,8 @@ function ViewerShell() {
   const layout = useLayout();
   const [menuOpen, setMenuOpen] = useState(false);
   const previewFigma = new URLSearchParams(location.search).get("preview") === "figma";
+  const session = previewFigma ? figmaSession() : readSession();
+  const fromWatchModal = Boolean((location.state as { fromWatchModal?: boolean } | null)?.fromWatchModal);
 
   const currentMenu = useMemo(() => {
     if (location.pathname.startsWith("/watch")) return "Watch" as const;
@@ -60,17 +62,33 @@ function ViewerShell() {
             />
           }
         />
-        <Route path="/watch/:videoId" element={<WatchRoute previewFigma={previewFigma} {...shared} onFinished={() => go("/summary")} />} />
+        <Route
+          path="/watch/:videoId"
+          element={
+            <WatchRoute
+              previewFigma={previewFigma}
+              {...shared}
+              onBack={() => (hasInAppHistory() ? navigate(-1) : navigate("/", { replace: true }))}
+              onHowThisWorks={() => navigate("/privacy", { state: { fromWatchModal: true } })}
+              onFinished={() => go("/summary")}
+            />
+          }
+        />
         <Route
           path="/summary"
           element={
-            <Summary
-              {...shared}
-              onNext={() => go(`/watch/${NEXT_VIDEO_ID}`)}
-              onAgain={() => go(`/watch/${DEMO_VIDEO_ID}`)}
-              onDone={() => go("/done")}
-              onShared={() => go("/privacy")}
-            />
+            session ? (
+              <Summary
+                session={session}
+                {...shared}
+                onNext={() => go(`/watch/${NEXT_VIDEO_ID}`)}
+                onAgain={() => go(`/watch/${DEMO_VIDEO_ID}`)}
+                onDone={() => go("/done")}
+                onShared={() => go("/privacy")}
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
           }
         />
         <Route
@@ -82,7 +100,7 @@ function ViewerShell() {
           element={
             <Privacy
               {...shared}
-              onStart={() => go(`/watch/${DEMO_VIDEO_ID}`)}
+              onStart={() => (fromWatchModal ? navigate(-1) : go(`/watch/${DEMO_VIDEO_ID}`))}
               onBack={() => (window.history.length > 1 ? navigate(-1) : go("/"))}
             />
           }
@@ -106,6 +124,11 @@ function ViewerShell() {
   );
 }
 
+// React Router stores the position in this app's history on each entry.
+function hasInAppHistory() {
+  return (window.history.state?.idx ?? 0) > 0;
+}
+
 function WatchRoute({
   previewFigma,
   layout,
@@ -113,6 +136,8 @@ function WatchRoute({
   onWatch,
   onPrivacy,
   onMenu,
+  onBack,
+  onHowThisWorks,
   onFinished,
 }: {
   previewFigma: boolean;
@@ -121,19 +146,25 @@ function WatchRoute({
   onWatch: () => void;
   onPrivacy: () => void;
   onMenu: () => void;
+  onBack: () => void;
+  onHowThisWorks: () => void;
   onFinished: () => void;
 }) {
   const { videoId = DEMO_VIDEO_ID } = useParams();
   const [params] = useSearchParams();
   return (
     <Watch
+      key={videoId}
       videoId={videoId}
       previewFigma={previewFigma || params.get("preview") === "figma"}
+      failVideo={params.has("failVideo")}
       layout={layout}
       onHome={onHome}
       onWatch={onWatch}
       onPrivacy={onPrivacy}
       onMenu={onMenu}
+      onBack={onBack}
+      onHowThisWorks={onHowThisWorks}
       onFinished={onFinished}
     />
   );

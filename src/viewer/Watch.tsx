@@ -1,20 +1,28 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { ArrowRight } from "lucide-react";
-import { useFaceDetection } from "../app/hooks/useFaceDetection";
 import {
+  CameraFallbackBanner,
+  CameraModal,
   CreatorRow,
   FeltHeader,
   ProgressBar,
   WatchFeedback,
 } from "../felt/components";
 import {
+  VideoErrorScreen,
+  formatDurationSeconds,
+  formatSmileCount,
+  useCameraFlow,
+  type CameraFlowState,
+} from "../felt/camera";
+import {
   DEMO_MOMENT_STILLS,
   DEMO_VIDEO_DURATION_SECONDS,
   DEMO_VIDEO_POSTER,
   DEMO_VIDEO_SRC,
 } from "../felt/demoVideo";
+import { Landing } from "./Landing";
 import {
-  CREATOR,
   DEMO_VIDEO_ID,
   asset,
   formatClock,
@@ -22,71 +30,253 @@ import {
   type ViewerMoment,
 } from "./data";
 
-export function Watch({
+type NavProps = {
+  layout: "desktop" | "mobile";
+  onHome: () => void;
+  onWatch: () => void;
+  onPrivacy: () => void;
+  onMenu: () => void;
+};
+
+type WatchProps = NavProps & {
+  videoId: string;
+  previewFigma: boolean;
+  failVideo?: boolean;
+  onBack: () => void;
+  onHowThisWorks: () => void;
+  onFinished: () => void;
+};
+
+type WatchSlice = Extract<CameraFlowState, { kind: "watching" | "requesting" }>;
+
+type CameraControls = {
+  state: WatchSlice;
+  detectionActive: boolean;
+  isSmiling: boolean;
+  smileCount: number;
+  onPlaybackActive: (active: boolean) => void;
+  onVideoError: () => void;
+  onDismissFallback: () => void;
+  onTurnOnCamera: () => void;
+};
+
+const noop = () => {};
+
+export function Watch({ previewFigma, failVideo, onBack, onHowThisWorks, ...props }: WatchProps) {
+  const previewVideoRef = useRef<HTMLVideoElement>(null);
+  if (previewFigma) {
+    return <WatchPlayer {...props} videoRef={previewVideoRef} previewFigma />;
+  }
+  return (
+    <CameraWatch {...props} failVideo={failVideo} onBack={onBack} onHowThisWorks={onHowThisWorks} />
+  );
+}
+
+function CameraWatch({
+  failVideo,
+  onBack,
+  onHowThisWorks,
+  onFinished,
+  ...props
+}: Omit<WatchProps, "previewFigma">) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const playbackActiveRef = useRef(false);
+  const endedRef = useRef(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const { state, dispatch, session, handleAllowCamera, handleWatchWithout, finishWatch } =
+    useCameraFlow(videoRef);
+
+  const cameraOn = state.kind === "watching" && state.camera === "on";
+  const cameraLoading = cameraOn && state.loading;
+
+  // Dispatch only on change: a render loop here would starve router transitions.
+  useEffect(() => {
+    if (!cameraOn) return;
+    dispatch({
+      type: "smile-state",
+      smiling: session.isSmiling,
+      smileCount: session.smileCount,
+    });
+  }, [dispatch, session.isSmiling, session.smileCount, cameraOn]);
+
+  useEffect(() => {
+    if (cameraLoading && session.cameraActive) {
+      dispatch({ type: "detection-loading", loading: false });
+    }
+  }, [dispatch, session.cameraActive, cameraLoading]);
+
+  useEffect(() => {
+    if (state.kind !== "watching" && state.kind !== "requesting") {
+      session.setDetectionActive(false);
+      return;
+    }
+    const cameraOn = state.kind === "watching" ? state.camera === "on" : state.kind === "requesting";
+    if (!cameraOn || state.kind === "requesting") {
+      session.setDetectionActive(false);
+      return;
+    }
+    session.setDetectionActive(playbackActiveRef.current && session.cameraActive);
+  }, [session.cameraActive, session.setDetectionActive, state]);
+
+  const onPlaybackActive = useCallback(
+    (active: boolean) => {
+      playbackActiveRef.current = active;
+      if (state.kind !== "watching" || state.camera !== "on") return;
+      session.setDetectionActive(active && session.cameraActive);
+    },
+    [session.cameraActive, session.setDetectionActive, state]
+  );
+
+  const onVideoError = useCallback(() => {
+    const cameraWasOn = state.kind === "watching" && state.camera === "on";
+    playbackActiveRef.current = false;
+    session.pauseForVideoError();
+    dispatch({ type: "video-error", cameraWasOn });
+  }, [dispatch, session, state]);
+
+  const endWatch = useCallback(() => {
+    if (endedRef.current) return;
+    endedRef.current = true;
+    const detection =
+      state.kind === "watching" && state.camera === "on" && session.cameraActive ? "on" : "off";
+    const result = finishWatch(detection);
+    const moments: ViewerMoment[] = result.moments.map((moment) => ({
+      time: formatClock(moment.videoTime),
+      label: "You smiled",
+      duration: formatDurationSeconds(moment.durationMs),
+      src: moment.thumbUrl || DEMO_MOMENT_STILLS[0],
+    }));
+    saveSession({
+      videoId: props.videoId,
+      detection: result.detection,
+      smileCount: result.smileCount,
+      totalSmileDurationMs: result.totalSmileDurationMs,
+      moments,
+    });
+    onFinished();
+  }, [finishWatch, onFinished, props.videoId, session.cameraActive, state]);
+
+  const showModal = state.kind === "modal" || (state.kind === "requesting" && state.from === "modal");
+
+  useEffect(() => {
+    if (!showModal) return;
+    backdropRef.current?.setAttribute("inert", "");
+    modalRef.current?.focus({ preventScroll: true });
+  }, [showModal]);
+
+  if (showModal) {
+    return (
+      <>
+        <div ref={backdropRef} aria-hidden>
+          <Landing onWatch={noop} onCreators={noop} />
+        </div>
+        <div
+          ref={modalRef}
+          className="felt-modal-shell"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Watch with your smile"
+          tabIndex={-1}
+        >
+          <div className="felt-modal-scrim" aria-hidden />
+          <CameraModal
+            onBack={onBack}
+            onAllow={() => void handleAllowCamera("modal")}
+            onWatchWithout={handleWatchWithout}
+            onHowThisWorks={onHowThisWorks}
+          />
+        </div>
+      </>
+    );
+  }
+
+  if (state.kind === "video-error") {
+    return (
+      <VideoErrorScreen
+        layout={props.layout}
+        onHome={props.onHome}
+        onWatch={props.onWatch}
+        onPrivacy={props.onPrivacy}
+        onMenu={props.onMenu}
+        onRetry={() => {
+          dispatch({ type: "video-retry" });
+          if (state.cameraWasOn) void handleAllowCamera("watch");
+        }}
+        onBack={() => {
+          session.endSession();
+          props.onHome();
+        }}
+      />
+    );
+  }
+
+  return (
+    <WatchPlayer
+      {...props}
+      videoRef={videoRef}
+      previewFigma={false}
+      src={failVideo ? asset("missing-video.mp4") : DEMO_VIDEO_SRC}
+      onFinished={endWatch}
+      camera={{
+        state: state as WatchSlice,
+        detectionActive: state.kind === "watching" && state.camera === "on" && session.cameraActive,
+        isSmiling: session.isSmiling,
+        smileCount: session.smileCount,
+        onPlaybackActive,
+        onVideoError,
+        onDismissFallback: () => dispatch({ type: "dismiss-fallback" }),
+        onTurnOnCamera: () => void handleAllowCamera("watch"),
+      }}
+    />
+  );
+}
+
+function feedbackFor(camera: CameraControls | undefined) {
+  if (!camera) return "smiling" as const;
+  const { state, detectionActive, isSmiling } = camera;
+  const cameraOn = state.kind === "watching" && state.camera === "on";
+  const cameraOff = state.kind === "watching" && state.camera === "off";
+  const requesting = state.kind === "requesting";
+  const loading =
+    requesting || (state.kind === "watching" && state.camera === "on" && state.loading);
+
+  if (cameraOff) return "off" as const;
+  if (loading) return "loading" as const;
+  if (isSmiling && detectionActive) return "smiling" as const;
+  if (cameraOn && detectionActive) return "reading" as const;
+  if (cameraOn) return "loading" as const;
+  return "off" as const;
+}
+
+function WatchPlayer({
   videoId,
+  videoRef,
   previewFigma,
+  src = DEMO_VIDEO_SRC,
+  camera,
   layout,
   onHome,
   onWatch,
   onPrivacy,
   onMenu,
   onFinished,
-}: {
+}: NavProps & {
   videoId: string;
+  videoRef: RefObject<HTMLVideoElement>;
   previewFigma: boolean;
-  layout: "desktop" | "mobile";
-  onHome: () => void;
-  onWatch: () => void;
-  onPrivacy: () => void;
-  onMenu: () => void;
+  src?: string;
+  camera?: CameraControls;
   onFinished: () => void;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const framesRef = useRef<string[]>([]);
-  const endedRef = useRef(false);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(DEMO_VIDEO_DURATION_SECONDS);
   const [showControls, setShowControls] = useState(true);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const captureFrame = useCallback(() => {
-    const video = videoRef.current;
-    if (!video || video.readyState < 2) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = 320;
-    canvas.height = 180;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    try {
-      ctx.drawImage(video, 0, 0, 320, 180);
-      framesRef.current = [...framesRef.current, canvas.toDataURL("image/jpeg", 0.85)];
-    } catch {
-      framesRef.current = [...framesRef.current, ""];
-    }
-  }, []);
-
-  // Camera permission and smile detection stay with FELT-4. Watch keeps the
-  // existing hook wired but idle so this screen can match the Figma chrome.
-  const detection = useFaceDetection(videoRef, captureFrame, false);
-
-  const finish = useCallback(() => {
-    if (endedRef.current) return;
-    endedRef.current = true;
-    const data = detection.getSmileData();
-    const moments: ViewerMoment[] = data.smileEvents.map((event, index) => ({
-      time: formatClock(event.videoTime),
-      label: "You smiled",
-      duration: `${Math.max(1, Math.round(event.durationMs / 1000))}s`,
-      src: framesRef.current[index] || DEMO_MOMENT_STILLS[0],
-    }));
-    saveSession({
-      videoId,
-      smileCount: data.smileCount,
-      totalSmileDurationMs: data.totalSmileDurationMs,
-      moments,
-    });
-    onFinished();
-  }, [detection, onFinished, videoId]);
+  // Detection updates re-render often, so listeners read the latest handlers from a ref.
+  const handlers = useRef({ onFinished, camera });
+  handlers.current = { onFinished, camera };
 
   const resetControls = useCallback(() => {
     setShowControls(true);
@@ -110,10 +300,22 @@ export function Watch({
     if (!video) return;
     const onTime = () => setElapsed(video.currentTime);
     const onMeta = () => setDuration(video.duration || DEMO_VIDEO_DURATION_SECONDS);
-    const onEnded = () => finish();
+    const onEnded = () => handlers.current.onFinished();
+    const reportPlayback = () => {
+      handlers.current.camera?.onPlaybackActive(!video.paused && !video.ended && video.readyState >= 2);
+    };
+    const onPause = () => handlers.current.camera?.onPlaybackActive(false);
+    const onError = () => handlers.current.camera?.onVideoError();
     video.addEventListener("timeupdate", onTime);
     video.addEventListener("loadedmetadata", onMeta);
     video.addEventListener("ended", onEnded);
+    video.addEventListener("loadeddata", reportPlayback);
+    video.addEventListener("playing", reportPlayback);
+    video.addEventListener("play", reportPlayback);
+    video.addEventListener("pause", onPause);
+    video.addEventListener("error", onError);
+    if (video.error) onError();
+    else if (!previewFigma && !video.paused && video.readyState >= 2) reportPlayback();
     if (previewFigma) {
       const seek = () => {
         video.currentTime = Math.min(2.4, Math.max(0, (video.duration || DEMO_VIDEO_DURATION_SECONDS) - 0.1));
@@ -128,8 +330,13 @@ export function Watch({
       video.removeEventListener("timeupdate", onTime);
       video.removeEventListener("loadedmetadata", onMeta);
       video.removeEventListener("ended", onEnded);
+      video.removeEventListener("loadeddata", reportPlayback);
+      video.removeEventListener("playing", reportPlayback);
+      video.removeEventListener("play", reportPlayback);
+      video.removeEventListener("pause", onPause);
+      video.removeEventListener("error", onError);
     };
-  }, [finish, previewFigma]);
+  }, [previewFigma, videoRef]);
 
   const togglePlay = () => {
     const video = videoRef.current;
@@ -145,26 +352,24 @@ export function Watch({
     video.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * duration;
   };
 
-  const smiling = previewFigma || detection.isSmiling;
-  const smileCount = previewFigma ? 2 : detection.smileEvents.length + (detection.isSmiling ? 1 : 0);
-  const feedbackState =
-    previewFigma || detection.status === "ready"
-      ? smiling
-        ? "smiling"
-        : detection.webcamStream
-          ? "reading"
-          : "off"
-      : detection.status === "loading"
-        ? "reading"
-        : "off";
-  const countLabel = `${smileCount} ${smileCount === 1 ? "smile" : "smiles"}`;
+  const smileCount = camera ? camera.smileCount : 2;
+  const feedbackState = feedbackFor(camera);
+  const fallback =
+    camera?.state.kind === "watching" && camera.state.fallback && !camera.state.fallback.dismissed
+      ? camera.state.fallback
+      : null;
   const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
+
+  // Bring the controls back so each newly detected smile is visible.
+  useEffect(() => {
+    if (smileCount > 0) resetControls();
+  }, [smileCount, resetControls]);
 
   return (
     <div className="viewer-watch">
       <video
         ref={videoRef}
-        src={DEMO_VIDEO_SRC}
+        src={src}
         poster={DEMO_VIDEO_POSTER}
         playsInline
         muted
@@ -174,7 +379,7 @@ export function Watch({
       />
       <div className="viewer-watch-top-scrim" />
       <div className="viewer-watch-bottom-scrim" />
-      <div className={`viewer-watch-chrome${showControls || previewFigma ? "" : " is-hidden"}`}>
+      <div className={`viewer-watch-chrome${showControls || previewFigma || fallback ? "" : " is-hidden"}`}>
         <div className="viewer-watch-top">
           <FeltHeader
             layout={layout}
@@ -186,11 +391,18 @@ export function Watch({
             onMenu={onMenu}
           />
           <div className="viewer-watch-feedback">
-            <WatchFeedback
-              state={feedbackState === "reading" && detection.status === "loading" ? "reading" : feedbackState}
-              count={countLabel}
-            />
+            <WatchFeedback state={feedbackState} count={formatSmileCount(smileCount)} />
           </div>
+          {fallback && (
+            <div className="felt-watch-fallback-row">
+              <CameraFallbackBanner
+                reason={fallback.reason}
+                turnOnLabel={layout === "mobile" ? "Turn on" : "Turn on camera"}
+                onTurnOn={camera?.onTurnOnCamera}
+                onDismiss={camera?.onDismissFallback}
+              />
+            </div>
+          )}
         </div>
         <div className="viewer-watch-bottom">
           <CreatorRow src={asset("preview/avatar.png")} tone="on-video" />
@@ -200,7 +412,7 @@ export function Watch({
               <ProgressBar value={progress} tone="on-video" />
             </div>
             <span>{formatClock(duration)}</span>
-            <button type="button" className="viewer-watch-skip" onClick={finish}>
+            <button type="button" className="viewer-watch-skip" onClick={onFinished}>
               Skip
               <ArrowRight size={16} strokeWidth={2} />
             </button>

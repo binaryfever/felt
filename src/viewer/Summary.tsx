@@ -1,3 +1,4 @@
+import { VideoOff } from "lucide-react";
 import {
   FeltButton,
   FeltHeader,
@@ -5,16 +6,11 @@ import {
   SmileCount,
   VideoCard,
 } from "../felt/components";
-import {
-  DEMO_VIDEO,
-  NEXT_VIDEO,
-  asset,
-  figmaSession,
-  formatSmileDuration,
-  readSession,
-} from "./data";
+import { formatSmileCount, formatSmileSeconds } from "../felt/camera";
+import { DEMO_VIDEO, NEXT_VIDEO, asset, type ViewerSession } from "./data";
 
 export function Summary({
+  session,
   layout,
   onHome,
   onWatch,
@@ -25,6 +21,7 @@ export function Summary({
   onDone,
   onShared,
 }: {
+  session: ViewerSession;
   layout: "desktop" | "mobile";
   onHome: () => void;
   onWatch: () => void;
@@ -35,8 +32,7 @@ export function Summary({
   onDone: () => void;
   onShared: () => void;
 }) {
-  const session = readSession() ?? figmaSession();
-  const smileLabel = `${session.smileCount} ${session.smileCount === 1 ? "smile" : "smiles"}`;
+  const detectionOff = session.detection === "off";
 
   return (
     <div className="viewer-page">
@@ -50,28 +46,40 @@ export function Summary({
       <main className="viewer-summary">
         <div className="viewer-summary-inner">
           <div className="viewer-summary-title">
-            <h1>You felt this</h1>
+            <h1>{detectionOff ? "You watched this" : "You felt this"}</h1>
             <p>
               {DEMO_VIDEO.title} · {DEMO_VIDEO.creator}
             </p>
           </div>
-          <SmileCount
-            size="stat"
-            count={smileLabel}
-            detail={formatSmileDuration(session.totalSmileDurationMs)}
-          />
-          <div className="viewer-moments">
-            {session.moments.map((moment, index) => (
-              <MomentRow
-                key={`${moment.time}-${index}`}
-                src={moment.src}
-                time={moment.time}
-                label={moment.label}
-                duration={moment.duration}
-                first={index === 0}
+          {detectionOff ? (
+            <div className="felt-detection-off">
+              <VideoOff size={20} strokeWidth={2} />
+              <p>
+                Detection was off, so there are no smile moments for this video. Allow the camera next
+                time to see yours.
+              </p>
+            </div>
+          ) : (
+            <>
+              <SmileCount
+                size="stat"
+                count={formatSmileCount(session.smileCount)}
+                detail={formatSmileSeconds(session.totalSmileDurationMs)}
               />
-            ))}
-          </div>
+              <div className="viewer-moments">
+                {session.moments.map((moment, index) => (
+                  <MomentRow
+                    key={`${moment.time}-${index}`}
+                    src={moment.src}
+                    time={moment.time}
+                    label={moment.label}
+                    duration={moment.duration}
+                    first={index === 0}
+                  />
+                ))}
+              </div>
+            </>
+          )}
           <div className="viewer-up-next">
             <p>Up next</p>
             <VideoCard
@@ -87,9 +95,9 @@ export function Summary({
             <FeltButton label="Done for now" style="text" onClick={onDone} />
           </div>
           <div className="viewer-summary-privacy">
-            <p>These smiles were shared with Clara Osei, without your name.</p>
+            {!detectionOff && <p>These smiles were shared with Clara Osei, without your name.</p>}
             <button type="button" onClick={onShared}>
-              What is shared
+              {detectionOff ? "What Felt reads and shares" : "What is shared"}
             </button>
           </div>
         </div>
