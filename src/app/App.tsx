@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { FeltMenuOverlay } from "../felt/components";
+import StudioApp from "../felt/studio/StudioApp";
 import { DEMO_VIDEO_ID, NEXT_VIDEO_ID } from "../viewer/data";
 import { Done } from "../viewer/Done";
 import { Landing } from "../viewer/Landing";
@@ -86,7 +87,7 @@ function ViewerShell() {
             />
           }
         />
-        <Route path="/studio" element={<Navigate to="/" replace />} />
+        <Route path="/studio/*" element={<StudioApp />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {menuOpen && layout === "mobile" && (

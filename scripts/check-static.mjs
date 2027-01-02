@@ -95,7 +95,7 @@ const { port } = server.address();
 const base = `http://127.0.0.1:${port}`;
 
 try {
-  for (const path of ["/", "/watch/sunday-morning", "/summary", "/done", "/privacy", "/demo.mp4", "/demo/poster.png", "/demo/moment-1.png", "/demo/moment-2.png", "/demo/moment-3.png", "/models/tiny_face_detector_model-weights_manifest.json"]) {
+  for (const path of ["/", "/watch/sunday-morning", "/summary", "/done", "/privacy", "/studio", "/studio/videos/sunday-morning", "/demo.mp4", "/demo/poster.png", "/demo/moment-1.png", "/demo/moment-2.png", "/demo/moment-3.png", "/models/tiny_face_detector_model-weights_manifest.json"]) {
     const res = await fetch(base + path);
     if (!res.ok) fail(`static host failed for ${path}: ${res.status}`);
     await res.arrayBuffer();

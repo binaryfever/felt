@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Eye, Play, Upload } from "lucide-react";
 import {
   CopyShareLink,
@@ -19,35 +20,6 @@ import {
   studioTotals,
   type StudioVideo,
 } from "./data";
-
-type StudioRoute =
-  | { name: "list"; empty: boolean }
-  | { name: "detail"; id: string }
-  | { name: "missing" };
-
-function readRoute(): StudioRoute {
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  const empty = new URLSearchParams(window.location.search).get("empty") === "1";
-  if (path === "/studio") return { name: "list", empty };
-  const match = path.match(/^\/studio\/videos\/([^/]+)$/);
-  if (match && match[1] !== "new") return { name: "detail", id: decodeURIComponent(match[1]) };
-  return { name: "missing" };
-}
-
-function navigate(to: string) {
-  window.history.pushState({}, "", to);
-  window.dispatchEvent(new PopStateEvent("popstate"));
-}
-
-function useStudioRoute() {
-  const [route, setRoute] = useState(readRoute);
-  useEffect(() => {
-    const onPop = () => setRoute(readRoute());
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-  return route;
-}
 
 function useIsMobile() {
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 800px)").matches);
@@ -85,6 +57,7 @@ function StudioChrome({
   mobile: boolean;
   children: ReactNode;
 }) {
+  const navigate = useNavigate();
   return (
     <div className="felt-root studio-root">
       <FeltHeader
@@ -94,9 +67,7 @@ function StudioChrome({
         showUpload={false}
         onLogoClick={() => navigate("/studio")}
         onYourVideos={() => navigate("/studio")}
-        onViewAsViewer={() => {
-          window.location.href = "/";
-        }}
+        onViewAsViewer={() => navigate("/")}
       />
       {children}
     </div>
@@ -104,6 +75,7 @@ function StudioChrome({
 }
 
 function StudioList({ empty, mobile }: { empty: boolean; mobile: boolean }) {
+  const navigate = useNavigate();
   const videos = empty ? [] : STUDIO_VIDEOS;
   const totals = studioTotals(videos);
   const [toast, setToast] = useState(false);
@@ -206,6 +178,7 @@ function SmileChart({ video, mobile }: { video: StudioVideo; mobile: boolean }) 
 }
 
 function StudioDetail({ video, mobile }: { video: StudioVideo; mobile: boolean }) {
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [playing, setPlaying] = useState(false);
 
@@ -263,10 +236,10 @@ function StudioDetail({ video, mobile }: { video: StudioVideo; mobile: boolean }
                 <CopyShareLink copied={copied} url={shareDisplay(video.slug)} onCopy={copy} />
                 <p className="studio-share-hint">Viewers who open this link watch this video with the camera choice.</p>
               </div>
-              <a className="studio-preview-viewer" href={`/watch/${video.slug}`}>
+              <Link className="studio-preview-viewer" to={`/watch/${video.slug}`}>
                 <Eye size={18} strokeWidth={2} />
                 Preview as viewer
-              </a>
+              </Link>
             </div>
           </div>
           <div className={`studio-metrics${mobile ? " studio-metrics-mobile" : ""}`}>
@@ -321,37 +294,43 @@ function StudioDetail({ video, mobile }: { video: StudioVideo; mobile: boolean }
   );
 }
 
-export default function StudioApp() {
-  const route = useStudioRoute();
-  const mobile = useIsMobile();
-  const video = useMemo(
-    () => (route.name === "detail" ? findStudioVideo(route.id) : undefined),
-    [route],
-  );
+function StudioListRoute({ mobile }: { mobile: boolean }) {
+  const [params] = useSearchParams();
+  return <StudioList empty={params.get("empty") === "1"} mobile={mobile} />;
+}
 
-  useEffect(() => {
-    if (route.name === "missing") navigate("/studio");
-  }, [route.name]);
+function StudioDetailRoute({ mobile }: { mobile: boolean }) {
+  const navigate = useNavigate();
+  const { videoId = "" } = useParams();
+  if (videoId === "new") return <Navigate to="/studio" replace />;
 
-  if (route.name === "detail") {
-    if (!video) {
-      return (
-        <StudioChrome mobile={mobile}>
-          <main className="studio-body">
-            <div className="studio-column">
-              <h1>Your videos</h1>
-              <p>That video is not in Studio.</p>
-              <button type="button" className="studio-back" onClick={() => navigate("/studio")}>
-                <ArrowLeft size={18} strokeWidth={2} />
-                Your videos
-              </button>
-            </div>
-          </main>
-        </StudioChrome>
-      );
-    }
-    return <StudioDetail video={video} mobile={mobile} />;
+  const video = findStudioVideo(videoId);
+  if (!video) {
+    return (
+      <StudioChrome mobile={mobile}>
+        <main className="studio-body">
+          <div className="studio-column">
+            <h1>Your videos</h1>
+            <p>That video is not in Studio.</p>
+            <button type="button" className="studio-back" onClick={() => navigate("/studio")}>
+              <ArrowLeft size={18} strokeWidth={2} />
+              Your videos
+            </button>
+          </div>
+        </main>
+      </StudioChrome>
+    );
   }
+  return <StudioDetail key={video.id} video={video} mobile={mobile} />;
+}
 
-  return <StudioList empty={route.name === "list" ? route.empty : false} mobile={mobile} />;
+export default function StudioApp() {
+  const mobile = useIsMobile();
+  return (
+    <Routes>
+      <Route index element={<StudioListRoute mobile={mobile} />} />
+      <Route path="videos/:videoId" element={<StudioDetailRoute mobile={mobile} />} />
+      <Route path="*" element={<Navigate to="/studio" replace />} />
+    </Routes>
+  );
 }
