@@ -37,8 +37,10 @@ export function cameraFlowReducer(
     case "allow-camera":
       return { kind: "requesting", from: action.from };
     case "camera-granted":
+      if (state.kind !== "requesting") return state;
       return watchingOn(true);
     case "camera-failed":
+      if (state.kind !== "requesting") return state;
       return watchingOff(action.reason);
     case "dismiss-fallback":
       if (state.kind !== "watching" || !state.fallback) return state;

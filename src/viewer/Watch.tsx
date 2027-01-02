@@ -84,7 +84,7 @@ function CameraWatch({
   const endedRef = useRef(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  const { state, dispatch, session, handleAllowCamera, handleWatchWithout, finishWatch } =
+  const { state, dispatch, session, handleAllowCamera, handleWatchWithout, cancelRequest, finishWatch } =
     useCameraFlow(videoRef);
 
   const cameraOn = state.kind === "watching" && state.camera === "on";
@@ -181,10 +181,17 @@ function CameraWatch({
         >
           <div className="felt-modal-scrim" aria-hidden />
           <CameraModal
-            onBack={onBack}
+            waiting={state.kind === "requesting"}
+            onBack={() => {
+              cancelRequest();
+              onBack();
+            }}
             onAllow={() => void handleAllowCamera("modal")}
             onWatchWithout={handleWatchWithout}
-            onHowThisWorks={onHowThisWorks}
+            onHowThisWorks={() => {
+              cancelRequest();
+              onHowThisWorks();
+            }}
           />
         </div>
       </>

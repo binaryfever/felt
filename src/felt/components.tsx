@@ -363,11 +363,13 @@ export function CameraFallbackBanner({
 }
 
 export function CameraModal({
+  waiting = false,
   onBack,
   onAllow,
   onWatchWithout,
   onHowThisWorks,
 }: {
+  waiting?: boolean;
   onBack?: () => void;
   onAllow?: () => void;
   onWatchWithout?: () => void;
@@ -395,7 +397,11 @@ export function CameraModal({
         </button>
       </div>
       <div className="felt-modal-actions">
-        <FeltButton label="Allow camera" onClick={onAllow} />
+        <FeltButton
+          label={waiting ? "Waiting for camera…" : "Allow camera"}
+          disabled={waiting}
+          onClick={onAllow}
+        />
         <FeltButton label="Watch without camera" style="text" onClick={onWatchWithout} />
       </div>
     </div>
