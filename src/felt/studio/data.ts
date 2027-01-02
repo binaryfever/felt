@@ -21,38 +21,19 @@ export type StudioVideo = {
   avgSmileTime: string;
   smiledSessions: number;
   peakLabel: string;
-  bars: { height: number; peak: boolean }[];
+  bars: { height: number; peak: boolean; time: string }[];
+  ticks: { label: string; position: number }[];
   peaks: StudioPeak[];
 };
 
-import {
-  DEMO_MOMENTS,
-  DEMO_VIDEO_DURATION,
-  DEMO_VIDEO_POSTER,
-} from "../demoVideo";
+import { DEMO_SAMPLE_MOMENTS, DEMO_VIDEO_DURATION, DEMO_VIDEO_DURATION_SECONDS, DEMO_VIDEO_POSTER } from "../demoVideo";
+import { buildSampleStats } from "./sampleData";
 
 const base = import.meta.env.BASE_URL;
 
-const SUNDAY_BARS = [
-  { height: 19, peak: false },
-  { height: 32, peak: false },
-  { height: 57, peak: false },
-  { height: 98, peak: true },
-  { height: 120, peak: true },
-  { height: 92, peak: true },
-  { height: 44, peak: false },
-  { height: 28, peak: false },
-  { height: 38, peak: false },
-  { height: 69, peak: false },
-  { height: 85, peak: true },
-  { height: 47, peak: false },
-  { height: 25, peak: false },
-  { height: 63, peak: false },
-  { height: 104, peak: true },
-  { height: 76, peak: false },
-  { height: 35, peak: false },
-  { height: 22, peak: false },
-];
+// Unlisted smiles spread across the longer sample videos.
+const BACKGROUND = [2, 3, 4, 3, 5, 4, 3, 4, 6, 5, 3, 2, 3, 5, 7, 6, 4, 3, 4, 6, 5, 3, 2, 2];
+const rotate = (by: number) => [...BACKGROUND.slice(by), ...BACKGROUND.slice(0, by)];
 
 export const STUDIO_VIDEOS: StudioVideo[] = [
   {
@@ -65,19 +46,15 @@ export const STUDIO_VIDEOS: StudioVideo[] = [
     description: "A quiet morning in real time.",
     thumb: DEMO_VIDEO_POSTER,
     preview: DEMO_VIDEO_POSTER,
-    sessions: 214,
-    feltRate: 71,
-    avgSmiles: 2.4,
-    avgSmileTime: "9.3s",
-    smiledSessions: 152,
-    peakLabel: "38% peak",
-    bars: SUNDAY_BARS,
-    peaks: DEMO_MOMENTS.map((moment) => ({
-      time: moment.time,
-      label: moment.label,
-      duration: `${moment.duration} avg`,
-      src: moment.src,
-    })),
+    ...buildSampleStats({
+      duration: DEMO_VIDEO_DURATION_SECONDS,
+      sessions: 214,
+      smiledSessions: 152,
+      peaks: [...DEMO_SAMPLE_MOMENTS],
+      background: [0, 1, 0, 0, 0],
+      backgroundSmiles: 0.1,
+      backgroundSeconds: 1,
+    }),
   },
   {
     id: "golden-hour",
@@ -89,21 +66,15 @@ export const STUDIO_VIDEOS: StudioVideo[] = [
     description: "The sky did something extraordinary.",
     thumb: `${base}studio/golden-hour.png`,
     preview: `${base}studio/golden-hour.png`,
-    sessions: 1086,
-    feltRate: 64,
-    avgSmiles: 3.1,
-    avgSmileTime: "8.1s",
-    smiledSessions: 695,
-    peakLabel: "34% peak",
-    bars: SUNDAY_BARS.map((bar, i) => ({ ...bar, height: Math.max(16, bar.height - (i % 5) * 4) })),
-    peaks: [
-      {
-        time: "0:42",
-        label: "The last light · 34% smiled",
-        duration: "5s avg",
-        src: `${base}studio/golden-hour.png`,
-      },
-    ],
+    ...buildSampleStats({
+      duration: 158,
+      sessions: 1086,
+      smiledSessions: 695,
+      peaks: [{ at: 42, seconds: 5, share: 0.34, label: "The last light", src: `${base}studio/golden-hour.png`, showShare: true }],
+      shoulders: 0.4,
+      background: rotate(0),
+      backgroundSmiles: 1.6,
+    }),
   },
   {
     id: "table-for-two",
@@ -115,21 +86,15 @@ export const STUDIO_VIDEOS: StudioVideo[] = [
     description: "An evening in three courses.",
     thumb: `${base}studio/table-for-two.png`,
     preview: `${base}studio/table-for-two.png`,
-    sessions: 642,
-    feltRate: 48,
-    avgSmiles: 1.7,
-    avgSmileTime: "6.4s",
-    smiledSessions: 308,
-    peakLabel: "29% peak",
-    bars: SUNDAY_BARS.map((bar, i) => ({ ...bar, height: Math.max(14, bar.height - (i % 4) * 6), peak: bar.peak && i !== 14 })),
-    peaks: [
-      {
-        time: "1:12",
-        label: "The second course · 29% smiled",
-        duration: "3s avg",
-        src: `${base}studio/table-for-two.png`,
-      },
-    ],
+    ...buildSampleStats({
+      duration: 251,
+      sessions: 642,
+      smiledSessions: 308,
+      peaks: [{ at: 72, seconds: 3, share: 0.29, label: "The second course", src: `${base}studio/table-for-two.png`, showShare: true }],
+      shoulders: 0.4,
+      background: rotate(8),
+      backgroundSmiles: 1.1,
+    }),
   },
   {
     id: "porch-light",
@@ -141,21 +106,15 @@ export const STUDIO_VIDEOS: StudioVideo[] = [
     description: "Stories told after the porch light comes on.",
     thumb: `${base}studio/porch-light.png`,
     preview: `${base}studio/porch-light.png`,
-    sessions: 389,
-    feltRate: 57,
-    avgSmiles: 2.0,
-    avgSmileTime: "7.2s",
-    smiledSessions: 222,
-    peakLabel: "31% peak",
-    bars: SUNDAY_BARS.map((bar, i) => ({ ...bar, height: Math.max(15, bar.height - (i % 3) * 5) })),
-    peaks: [
-      {
-        time: "0:51",
-        label: "The porch story · 31% smiled",
-        duration: "4s avg",
-        src: `${base}studio/porch-light.png`,
-      },
-    ],
+    ...buildSampleStats({
+      duration: 185,
+      sessions: 389,
+      smiledSessions: 222,
+      peaks: [{ at: 51, seconds: 4, share: 0.31, label: "The porch story", src: `${base}studio/porch-light.png`, showShare: true }],
+      shoulders: 0.4,
+      background: rotate(14),
+      backgroundSmiles: 1.4,
+    }),
   },
 ];
 

@@ -1,4 +1,5 @@
-import { DEMO_MOMENTS, DEMO_VIDEO_DURATION } from "../felt/demoVideo";
+import { DEMO_MOMENTS, DEMO_SAMPLE_SMILE_MS, DEMO_VIDEO_DURATION } from "../felt/demoVideo";
+
 
 export const DEMO_VIDEO_ID = "sunday-morning";
 
@@ -69,8 +70,8 @@ export function figmaSession(): ViewerSession {
   return {
     videoId: DEMO_VIDEO_ID,
     detection: "on",
-    smileCount: 3,
-    totalSmileDurationMs: 10000,
+    smileCount: FIGMA_MOMENTS.length,
+    totalSmileDurationMs: DEMO_SAMPLE_SMILE_MS,
     moments: FIGMA_MOMENTS.map((moment) => ({
       ...moment,
     })),
