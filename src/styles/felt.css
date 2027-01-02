@@ -135,11 +135,21 @@
   gap: var(--space-12);
 }
 
-.felt-header-logo {
+.felt-header-logo,
+.felt-header-link {
   border: 0;
   background: transparent;
   padding: 0;
   cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.felt-header-link {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-ink-2);
 }
 
 .felt-header-nav {
@@ -184,6 +194,14 @@
   width: 390px;
   min-height: 844px;
   background: var(--color-ground);
+}
+
+.felt-menu-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  min-height: 100dvh;
 }
 
 .felt-menu-top {
@@ -646,8 +664,55 @@
   gap: var(--space-4);
 }
 
+.felt-studio-metrics span:first-child {
+  color: var(--color-ink-2);
+}
+
 .felt-studio-metrics .felt-rate {
   color: var(--color-accent-text);
+}
+
+.felt-studio-row-interactive {
+  cursor: pointer;
+}
+
+.felt-studio-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-ink);
+}
+
+.felt-studio-mobile .felt-studio-open {
+  width: 36px;
+}
+
+.felt-copy-tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.felt-copy-tip-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: var(--radius-chip);
+  background: var(--color-ink);
+  color: var(--color-on-accent);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.felt-copy-tip:hover .felt-copy-tip-label,
+.felt-copy-tip:focus-within .felt-copy-tip-label {
+  opacity: 1;
 }
 
 .felt-studio-metric {
@@ -750,6 +815,7 @@
   align-items: center;
   gap: var(--space-8);
   flex: 1;
+  min-width: 0;
   min-height: 44px;
   padding: 0 14px;
   border-radius: var(--radius-tile);
@@ -757,6 +823,14 @@
   color: var(--color-ink-2);
   font-size: 14px;
   line-height: 22px;
+}
+
+.felt-copy-field span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .felt-toast {
@@ -989,8 +1063,27 @@
   width: 100%;
 }
 
-.felt-header-nav span {
+.felt-header-nav span,
+.felt-header-nav button {
   white-space: nowrap;
+}
+
+.felt-header-logo,
+.felt-header-nav button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.felt-header-current {
+  color: var(--color-ink);
+}
+
+.felt-header-on-video .felt-header-current {
+  color: var(--overlay-text-on-video);
 }
 
 .felt-pair > div > img {
